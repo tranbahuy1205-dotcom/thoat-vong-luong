@@ -262,6 +262,10 @@ table.prof th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform
 table.prof th:first-child,table.prof td:first-child{text-align:left}
 table.prof td:first-child{display:flex;align-items:center;gap:8px;font-weight:700}
 table.prof td svg{width:26px;height:26px}
+/* ===== KHOÁ CUỘN TRANG NỀN KHI THẺ ĐANG MỞ ===== */
+.modal,.mbox{overscroll-behavior:contain}
+html.locked{overflow:hidden;scrollbar-gutter:stable}
+body.fixlock{position:fixed;left:0;right:0;width:100%;top:var(--lock-top,0)}
 /* ===== CHỐNG TỰ PHÓNG TO TRÊN ĐIỆN THOẠI ===== */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{touch-action:manipulation}
@@ -360,7 +364,17 @@ document.addEventListener('click',e=>{if(e.target.closest('.btn:not(:disabled),.
 /* Chặn chụm 2 ngón làm phóng to trang (iOS Safari bỏ qua maximum-scale) */
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('gesturechange',e=>e.preventDefault());
-document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1){e.preventDefault();return}
+ const m=document.getElementById('modal');if(m&&!m.classList.contains('hidden')&&!e.target.closest('.mbox'))e.preventDefault()},{passive:false});
+/* Khoá cuộn trang nền khi thẻ mở; trả lại đúng vị trí khi đóng */
+let LOCK_Y=null;
+function lockScroll(on){
+ if(on&&LOCK_Y===null){LOCK_Y=window.scrollY||document.documentElement.scrollTop||0;
+  document.documentElement.classList.add('locked');
+  if(matchMedia('(pointer:coarse)').matches){document.body.style.setProperty('--lock-top',-LOCK_Y+'px');document.body.classList.add('fixlock')}}
+ else if(!on&&LOCK_Y!==null){const y=LOCK_Y;LOCK_Y=null;
+  document.documentElement.classList.remove('locked');document.body.classList.remove('fixlock');document.body.style.removeProperty('--lock-top');
+  window.scrollTo(0,y)}}
 
 /* ===================== BỘ ICON TỰ VẼ ===================== */
 const ICONS={
@@ -1131,10 +1145,10 @@ function render(){ACTS=[];const app=$('#app');
  if(!S){app.innerHTML=setupHTML();boardBuilt=false}
  else{if(!boardBuilt||!$('#board')){app.innerHTML=shellHTML();buildBoard();boardBuilt=true}
   $('#side').innerHTML=sideHTML();$('#race').innerHTML=raceHTML();{const rk=$('#race'),now=rk.querySelector('.rc.now');if(now&&rk.scrollWidth>rk.clientWidth)rk.scrollLeft=now.offsetLeft-rk.offsetLeft-6}$('#hdrSub').textContent=`Lượt ${S.turn} · ${S.players.filter(p=>!p.out).length} người còn chơi`;updateBoard()}
- if(MR){const box=$('#modalBox');box.innerHTML=MR();$('#modal').classList.remove('hidden');
+ if(MR){const box=$('#modalBox');box.innerHTML=MR();$('#modal').classList.remove('hidden');lockScroll(true);
   if(S&&S.phase!=='over'&&!MR.noWallet){const h=box.querySelector('.mhead');if(h)h.insertAdjacentHTML('afterend',walletHTML(cur()))}
   box.querySelectorAll('input.qty').forEach(qtyCalc)}
- else $('#modal').classList.add('hidden');
+ else{$('#modal').classList.add('hidden');lockScroll(false)}
  if(S)save()}
 try{if(innerWidth<640&&!localStorage.getItem('tvl-view'))VIEW.mode='2d'}catch(e){}
 render();
