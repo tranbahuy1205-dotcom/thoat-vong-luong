@@ -254,6 +254,42 @@ table.prof th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform
 table.prof th:first-child,table.prof td:first-child{text-align:left}
 table.prof td:first-child{display:flex;align-items:center;gap:8px;font-weight:700}
 table.prof td svg{width:26px;height:26px}
+/* ===== ĐIỆN THOẠI (dọc và ngang); máy tính không bị ảnh hưởng ===== */
+@media(max-width:640px),(max-height:500px){
+ header.top{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:6px 12px;margin-bottom:6px}
+ html,body{overflow-x:clip}
+ .brand svg{display:none}.brand b{font-size:16px;white-space:nowrap}.brand span{font-size:11.5px;white-space:nowrap}
+ .tbtns{flex-wrap:nowrap}.tbtns .btn{width:40px;height:40px;padding:0;gap:0;font-size:0}
+ .race{flex-wrap:nowrap;justify-content:flex-start;gap:6px;overflow-x:auto;padding:3px;margin:0 -3px;scrollbar-width:none}
+ .rc{flex:1 0 104px;padding:4px 7px;gap:5px;border-left:4px solid var(--pc)}.rc>svg{display:none}.rc small,.rc .nm em{display:none}
+ .rc .nm{font-size:10.5px;gap:3px}.rc .bar{height:6px;margin:2px 0 0}
+ .board.board.xs .tile .lbl,.board.board.sm .tile .lbl,.board .tile .lbl,.board .tile .pr{display:none}
+ .board.board.board .tile .ic{width:calc(var(--cell)*.66);height:calc(var(--cell)*.66)}
+ .board.board.board .rr .badge{width:calc(var(--cell)*.7);height:calc(var(--cell)*.7)}.board.board.board .rr .badge .ic{width:calc(var(--cell)*.52);height:calc(var(--cell)*.52)}
+ .tile .top{padding:0}
+ .deck b,.deck small,.sqchip span,.plate .who{display:none}
+ .deck .di{width:calc(var(--cell)*.8);height:calc(var(--cell)*.8)}
+ .deck .cnt{font-size:8px}
+ .sqchip{justify-content:center}.sqchip .di{width:calc(var(--cell)*.5);height:calc(var(--cell)*.5)}
+ .plate .logo{font-size:calc(var(--cell)*.3)}
+ .pawn .tag{font-size:10px}.tc-cash{flex:none}.tc-cash b{white-space:nowrap}
+ .boardcol{padding-top:50px}.cam{top:-46px;right:0}.cam .btn{min-width:40px;height:40px}
+ .modal{padding:8px}.mbox{padding:0 14px 16px}.mhead{margin:0 -14px 12px;padding:10px 14px}
+ .modal .btn,.bank .btn,.li .btn,.pchip{min-height:40px}
+ .modal input,.modal select,.bank input,.setup input,.setup select{font-size:16px;min-height:40px}
+}
+@media(max-width:640px){
+ .game{padding:0 12px 92px;gap:10px}
+ .turn .cta{position:fixed;left:0;right:0;bottom:0;z-index:25;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:2px solid var(--pc);box-shadow:0 -6px 20px rgba(0,0,0,.25);flex-wrap:nowrap;min-height:68px;align-items:center;justify-content:center}
+ .turn .cta .btn{min-height:48px;padding:10px 8px}
+ .toast{bottom:88px}
+}
+@media(max-height:500px) and (min-width:641px){
+ header.top{position:static;grid-template-columns:auto minmax(0,1fr) auto}.race{grid-column:auto;order:0}
+ .game{grid-template-columns:minmax(0,1fr) minmax(290px,340px);gap:12px;padding:0 12px 12px}
+ .scene.flat{max-width:min(900px,calc(100vh - 70px))}
+ .boardcol{padding-top:0;padding-right:50px}.cam{top:0;right:-50px;flex-direction:column}.cam .btn{padding:0 4px}
+}
 </style>
 </head>
 <body>
@@ -890,8 +926,16 @@ function buildBoard(){const b=$('#board');let h='';
  const sz=()=>{const c=b.offsetWidth/11;b.style.setProperty('--cell',c+'px');b.classList.toggle('sm',c<64);b.classList.toggle('xs',c<46)};sz();
  if(window.ResizeObserver)new ResizeObserver(sz).observe(b);
  const tip=$('#tip');
- b.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.classList.remove('show');return}tip.innerHTML=t.dataset.tip;const x=Math.min(e.clientX+16,innerWidth-300);tip.style.left=x+'px';tip.style.top=(e.clientY+16)+'px';tip.classList.add('show')});
- b.addEventListener('mouseleave',()=>tip.classList.remove('show'));
+ let tipT;const showTip=(e,touch)=>{const t=e.target.closest('[data-tip]');clearTimeout(tipT);if(!t){tip.classList.remove('show');return}
+  tip.innerHTML=t.dataset.tip;const x=Math.max(8,Math.min(e.clientX+16,innerWidth-tip.offsetWidth-8));let y=e.clientY+16;
+  if(touch||y+tip.offsetHeight>innerHeight-8)y=Math.max(8,e.clientY-tip.offsetHeight-14);
+  tip.style.left=x+'px';tip.style.top=y+'px';tip.classList.add('show');if(touch)tipT=setTimeout(()=>tip.classList.remove('show'),3500)};
+ let byTouch=false;
+ b.addEventListener('pointerdown',e=>{byTouch=e.pointerType==='touch'});
+ b.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){byTouch=false;showTip(e,false)}});
+ b.addEventListener('click',e=>showTip(e,byTouch));
+ b.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')tip.classList.remove('show')});
+ document.addEventListener('click',e=>{if(!e.target.closest('#board'))tip.classList.remove('show')});
  lastRoll=-1;applyView()}
 function updateBoard(){
  FT.forEach((q,i)=>{const el=$('#ft'+i);if(!el)return;const o=S.own[i];
@@ -1047,7 +1091,7 @@ function mRules(){return `${head('book','Luật chơi','info','Thoát Vòng Lư�
 <li><b>Giấc mơ</b> (10 ô): dừng đúng ô giấc mơ của mình và đủ tiền thì mua và thắng. Dừng ở giấc mơ của <i>người khác</i> thì đặt quân lên đó: giá giấc mơ ấy với họ tăng thêm 100% giá gốc cho mỗi người đặt.</li>
 <li><b>Truy thu thuế</b>, <b>Kiện tụng</b>: mất 1/2 tiền mặt. <b>Biến cố gia đình</b>: mất toàn bộ tiền mặt.</li>
 <li><b>Từ thiện</b>: góp 1 tỷ để tới hết ván, mỗi lượt được chọn 1, 2 hoặc 3 xúc xắc.</li></ul>
-<h3>Bàn cờ</h3><ul><li>Kéo xem: nút 2D/3D và nút xoay ở góc bàn cờ. Rê chuột lên một ô để xem chi tiết.</li></ul>
+<h3>Bàn cờ</h3><ul><li>Kéo xem: nút 2D/3D và nút xoay ở góc bàn cờ. Rê chuột (máy tính) hoặc chạm (điện thoại) vào một ô để xem chi tiết.</li></ul>
 </div><div class="btns"><button class="btn" onclick="${on(closeM)}">Đóng</button></div>`}
 
 /* ===================== RENDER ===================== */
@@ -1070,7 +1114,7 @@ function shellHTML(){return `<header class="top"><div class="brand">${LOGO}<div>
 function render(){ACTS=[];const app=$('#app');
  if(!S){app.innerHTML=setupHTML();boardBuilt=false}
  else{if(!boardBuilt||!$('#board')){app.innerHTML=shellHTML();buildBoard();boardBuilt=true}
-  $('#side').innerHTML=sideHTML();$('#race').innerHTML=raceHTML();$('#hdrSub').textContent=`Lượt ${S.turn} · ${S.players.filter(p=>!p.out).length} người còn chơi`;updateBoard()}
+  $('#side').innerHTML=sideHTML();$('#race').innerHTML=raceHTML();{const rk=$('#race'),now=rk.querySelector('.rc.now');if(now&&rk.scrollWidth>rk.clientWidth)rk.scrollLeft=now.offsetLeft-rk.offsetLeft-6}$('#hdrSub').textContent=`Lượt ${S.turn} · ${S.players.filter(p=>!p.out).length} người còn chơi`;updateBoard()}
  if(MR){const box=$('#modalBox');box.innerHTML=MR();$('#modal').classList.remove('hidden');
   if(S&&S.phase!=='over'&&!MR.noWallet){const h=box.querySelector('.mhead');if(h)h.insertAdjacentHTML('afterend',walletHTML(cur()))}
   box.querySelectorAll('input.qty').forEach(qtyCalc)}
