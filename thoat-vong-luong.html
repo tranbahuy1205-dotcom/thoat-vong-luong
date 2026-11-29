@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1">
 <title>Thoát Vòng Lương</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -262,6 +262,10 @@ table.prof th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform
 table.prof th:first-child,table.prof td:first-child{text-align:left}
 table.prof td:first-child{display:flex;align-items:center;gap:8px;font-weight:700}
 table.prof td svg{width:26px;height:26px}
+/* ===== CHỐNG TỰ PHÓNG TO TRÊN ĐIỆN THOẠI ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{touch-action:manipulation}
+@media(pointer:coarse){input,select,textarea{font-size:16px}}
 /* ===== ĐIỆN THOẠI (dọc và ngang); máy tính không bị ảnh hưởng ===== */
 @media(max-width:640px),(max-height:500px){
  header.top{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:6px 12px;margin-bottom:6px}
@@ -353,6 +357,10 @@ const SFX=(()=>{let ctx=null,master=null,muted=false;try{muted=localStorage.getI
  }})();
 function toggleMute(){SFX.toggle();const b=$('#muteBtn');if(b)b.innerHTML=SFX.muted?ui('mute')+'Bật tiếng':ui('sound')+'Âm thanh'}
 document.addEventListener('click',e=>{if(e.target.closest('.btn:not(:disabled),.pchip,.rc'))SFX.click()},true);
+/* Chặn chụm 2 ngón làm phóng to trang (iOS Safari bỏ qua maximum-scale) */
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('gesturechange',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 
 /* ===================== BỘ ICON TỰ VẼ ===================== */
 const ICONS={
