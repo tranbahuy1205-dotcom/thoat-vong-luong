@@ -1,4 +1,5 @@
-/* Chơi online: máy chủ phòng giữ ván và chạy luật, máy khác nối thẳng tới (WebRTC qua PeerJS).
+/* Chơi online: máy chủ phòng giữ ván và chạy luật. Máy khác nối thẳng tới (WebRTC qua PeerJS),
+   hoặc qua đường trung chuyển mã hoá (relay.js) khi mạng chặn nối thẳng.
    Mật khẩu không gửi đi: khách trả lời một câu đố băm từ mật khẩu, máy chủ phòng tự kiểm tra. */
 (function(){
 'use strict';
@@ -17,7 +18,11 @@ const okDream=v=>v==='rand'||DREAMS.includes(+v)?String(v):'rand';
 
 const N=window.NET={role:'off',seat:0,screen:null,inputs:null,phase:'off',code:'',key:'',seats:[],modal:null,rid:0,
  peer:null,conn:null,actor:null,status:'',err:'',form:{name:'',code:'',pw:'',prof:'rand',dream:'rand'},peek:'',lost:false};
-let conns=[],deadActs=new Set(),lastSent='',rawModal='',tries=0,retryT=null,failLog=[],pendingPw='',resuming=false,lastHost=0;
+let conns=[],deadActs=new Set(),lastSent='',rawModal='',tries=0,retryT=null,failLog=[],lastHost=0,relay=null,gen=0;
+const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
+/* khoá phòng dẫn từ mật khẩu, làm chậm việc dò mật khẩu */
+async function derive(code,pw){const te=new TextEncoder(),k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);
+ return hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('tvl-room:'+code),iterations:250000},k,256)))}
 
 N.live=()=>N.role!=='off'&&N.phase==='game';
 N.isOff=i=>N.live()&&N.seats[i]&&!N.seats[i].on;
@@ -35,30 +40,29 @@ const pub=()=>N.seats.map((s,i)=>({name:s.name,prof:s.prof,dream:s.dream,on:s.on
 /* ===================== MÁY CHỦ PHÒNG ===================== */
 async function create(){const f=readForm();
  if(!f.name)return fail('Nhập tên của bạn.');
- if(f.pw.length<4)return fail('Mật khẩu phòng cần ít nhất 4 ký tự.');
- N.err='';N.status='Đang mở phòng…';N.role='host';N.seat=0;N.phase='lobby';N.screen='wait';resuming=false;tries=0;
- N.seats=[{name:f.name,prof:f.prof,dream:f.dream,tok:'',on:true}];pendingPw=f.pw;draw();
- try{await lib()}catch(e){close0();return fail('Không tải được phần kết nối. Kiểm tra mạng rồi thử lại.')}
- N.code=newCode();N.key=await sha(N.code+':'+f.pw);openHost()}
-async function resumeRoom(){const r=load(ROOM_KEY);if(!r)return;
- N.err='';N.status='Đang mở lại phòng '+r.code+'…';N.role='host';N.seat=0;N.phase='lobby';N.screen='wait';resuming=true;tries=0;
- N.code=r.code;N.key=r.key;N.seats=r.seats.map((s,i)=>({...s,on:i===0}));draw();
- try{await lib()}catch(e){close0();return fail('Không tải được phần kết nối.')}
- openHost(r)}
-function openHost(r){const peer=N.peer=new Peer(PREFIX+N.code,{debug:0});
- peer.on('open',()=>{if(peer!==N.peer)return;N.status='';N.screen='lobby';pendingPw='';wrapSfx();
+ if(f.pw.length<6)return fail('Mật khẩu phòng cần ít nhất 6 ký tự.');
+ N.err='';N.status='Đang mở phòng…';N.role='host';N.seat=0;N.phase='lobby';N.screen='wait';
+ N.seats=[{name:f.name,prof:f.prof,dream:f.dream,tok:'',on:true}];draw();
+ N.code=newCode();N.key=await derive(N.code,f.pw);openHost(null)}
+async function resumeRoom(){const r=load(ROOM_KEY);if(!r||r.v!==2)return;
+ N.err='';N.status='Đang mở lại phòng '+r.code+'…';N.role='host';N.seat=0;N.phase='lobby';N.screen='wait';
+ N.code=r.code;N.key=r.key;N.seats=r.seats.map((s,i)=>({...s,on:i===0}));draw();openHost(r)}
+/* mở phòng trên cả hai đường: nối thẳng (PeerJS) và trung chuyển; một đường thông là đủ */
+function openHost(r){const g=++gen;let ready=false;
+ const go=()=>{if(g!==gen||ready)return;ready=true;clearTimeout(retryT);N.status='';N.screen='lobby';wrapSfx();
   if(r&&r.S){S=r.S;if(!['roll','end','over'].includes(S.phase))S.phase='end';MR=null;boardBuilt=false;lastRoll=-1;N.phase='game'}
-  persist();draw()});
- peer.on('connection',accept);
- peer.on('disconnected',()=>{if(peer===N.peer&&!peer.destroyed)setTimeout(()=>{try{peer.reconnect()}catch(e){}},2000)});
- peer.on('error',async e=>{if(peer!==N.peer)return;
-  if(e.type==='unavailable-id'){peer.destroy();
-   if(resuming){if(++tries>12){close0();return fail('Chưa mở lại được phòng. Đợi khoảng 1 phút rồi thử lại.')}setTimeout(()=>{if(N.role==='host')openHost(r)},4000)}
-   else{N.code=newCode();N.key=await sha(N.code+':'+pendingPw);openHost()}
-   return}
-  if(N.screen==='wait'){close0();fail('Không kết nối được máy chủ mở phòng. Thử lại sau ít phút.')}})}
-function accept(c){c.meta={seat:null,nonce:hex(bytes(16)),fails:0,last:Date.now(),busy:false};conns.push(c);
- c.on('open',()=>send(c,{t:'hi',nonce:c.meta.nonce}));
+  persist();draw()};
+ retryT=setTimeout(()=>{if(g===gen&&!ready){close0();fail('Không mở được phòng. Kiểm tra mạng rồi thử lại.')}},20000);
+ relay=TVLRelay.host(N.code,N.key,{up:go,conn:c=>{if(g===gen)accept(c)},bad:c=>{const now=Date.now();failLog=failLog.filter(t=>now-t<60000);
+  if(failLog.length>=20)return 'Phòng tạm khoá vì có quá nhiều lần nhập sai. Thử lại sau 1 phút.';failLog.push(now);return 'Sai mật khẩu phòng.'}});
+ lib().then(()=>{if(g===gen)openPeer(g,go,0)}).catch(()=>{})}
+function openPeer(g,go,k){const peer=N.peer=new Peer(PREFIX+N.code,{debug:0,config:ICE});
+ peer.on('open',()=>{if(g===gen)go()});
+ peer.on('connection',c=>{if(g===gen)accept(c)});
+ peer.on('disconnected',()=>{if(g===gen&&peer===N.peer&&!peer.destroyed)setTimeout(()=>{try{peer.reconnect()}catch(e){}},2000)});
+ peer.on('error',e=>{if(g===gen&&peer===N.peer&&e.type==='unavailable-id'&&k<15){peer.destroy();setTimeout(()=>{if(g===gen)openPeer(g,go,k+1)},5000)}})}
+function accept(c){c.meta={seat:null,nonce:c.relay?c.nonce:hex(bytes(16)),fails:0,last:Date.now(),busy:false};conns.push(c);
+ if(!c.relay)c.on('open',()=>send(c,{t:'hi',nonce:c.meta.nonce}));
  c.on('data',m=>{if(m&&typeof m==='object')hostMsg(c,m).catch(()=>{})});
  c.on('close',()=>drop(c));c.on('error',()=>drop(c))}
 function drop(c){if(!conns.includes(c))return;conns=conns.filter(x=>x!==c);const i=c.meta.seat;c.meta.seat=null;
@@ -134,33 +138,34 @@ N.toast=m=>{if(N.role==='host'&&N.actor){send(N.actor,{t:'toast',m});return true
 let sfxOn=false;function wrapSfx(){if(sfxOn)return;sfxOn=true;
  Object.keys(SFX).forEach(k=>{if(['muted','toggle','click','error'].includes(k)||typeof SFX[k]!=='function')return;const f=SFX[k];
   SFX[k]=(...a)=>{f.apply(SFX,a);if(N.role==='host'&&N.live())bcast({t:'sfx',n:k,a:a.filter(x=>typeof x==='number')})}})}
-function persist(){if(N.role!=='host'||!N.code)return;store(ROOM_KEY,{code:N.code,key:N.key,seats:N.seats.map(({name,prof,dream,tok})=>({name,prof,dream,tok})),S:N.phase==='game'?S:null,at:Date.now()})}
+function persist(){if(N.role!=='host'||!N.code)return;store(ROOM_KEY,{v:2,code:N.code,key:N.key,seats:N.seats.map(({name,prof,dream,tok})=>({name,prof,dream,tok})),S:N.phase==='game'?S:null,at:Date.now()})}
 
 /* ===================== KHÁCH ===================== */
 async function join(tok){const f=readForm();
  if(!tok){if(!f.name)return fail('Nhập tên của bạn.');if(!/^[A-Z0-9]{6}$/.test(f.code))return fail('Mã phòng gồm 6 ký tự.');if(!f.pw)return fail('Nhập mật khẩu phòng.')}
- N.err='';N.status='Đang vào phòng…';N.role='client';N.phase='lobby';N.screen='wait';N.lost=false;tries=0;
- N.code=tok?tok.code:f.code;N.tok=tok?tok.tok:'';N.key=tok?'':await sha(N.code+':'+f.pw);draw();
- try{await lib()}catch(e){close0();return fail('Không tải được phần kết nối. Kiểm tra mạng rồi thử lại.')}
- dial()}
-function dial(){clearTimeout(retryT);try{N.peer&&N.peer.destroy()}catch(e){}
- const peer=N.peer=new Peer({debug:0});let opened=false;
- const giveUp=why=>{if(peer!==N.peer||N.role!=='client')return;
-  if(N.joined&&tries++<80){N.lost=true;N.status='';bar();clearTimeout(retryT);retryT=setTimeout(dial,3000);return}
+ N.err='';N.status='Đang vào phòng…';N.role='client';N.phase='lobby';N.screen='wait';N.lost=false;N.joined=false;tries=0;
+ N.code=tok?tok.code:f.code;N.tok=tok?tok.tok:'';draw();
+ const key=tok?tok.k:await derive(N.code,f.pw);if(N.role!=='client')return;N.key=key;dial()}
+/* gọi cùng lúc hai đường, đường nào được chủ phòng trả lời trước thì dùng */
+function dial(){const g=++gen;clearTimeout(retryT);hang();let won=null,relayUp=false;
+ const giveUp=why=>{if(g!==gen||N.role!=='client')return;
+  if(N.joined&&tries++<120){N.lost=true;N.status='';bar();clearTimeout(retryT);retryT=setTimeout(()=>{if(g===gen)dial()},3000);gen===g&&hang();return}
   close0();N.screen='join';fail(why)};
- retryT=setTimeout(()=>{if(!opened)giveUp('Không nối được tới phòng. Kiểm tra mã phòng, hoặc mạng hai bên đang chặn kết nối trực tiếp (thử đổi Wi-Fi/4G).')},20000);
- peer.on('open',()=>{if(peer!==N.peer)return;const c=N.conn=peer.connect(PREFIX+N.code,{reliable:true});
-  c.on('open',()=>{opened=true;lastHost=Date.now()});
-  c.on('data',m=>{if(c===N.conn&&m&&typeof m==='object'){lastHost=Date.now();clientMsg(c,m).catch(()=>{})}});
-  c.on('close',()=>{if(c===N.conn)giveUp('Phòng đã đóng kết nối.')});
-  c.on('error',()=>{if(c===N.conn)giveUp('Lỗi kết nối.')})});
- peer.on('error',e=>{if(peer!==N.peer)return;giveUp(e.type==='peer-unavailable'?'Không tìm thấy phòng này. Kiểm tra lại mã, hoặc chủ phòng chưa mở.':'Không kết nối được. Kiểm tra mạng rồi thử lại.')})}
+ const use=c=>{if(g!==gen||(won&&won!==c)){try{c.close()}catch(e){}return false}if(!won){won=c;N.conn=c;clearTimeout(retryT);retryT=setTimeout(()=>{if(!N.joined||N.lost)giveUp('Chủ phòng không trả lời. Thử lại sau ít giây.')},15000)}return true};
+ const wire=c=>{c.on('data',m=>{if(!m||typeof m!=='object'||g!==gen)return;if(m.t==='hi'&&!use(c))return;if(c!==won)return;lastHost=Date.now();clientMsg(c,m).catch(()=>{})});
+  c.on('close',()=>{if(g===gen&&c===won)giveUp('Phòng đã đóng kết nối.')});c.on('error',()=>{if(g===gen&&c===won)giveUp('Lỗi kết nối.')})};
+ retryT=setTimeout(()=>{if(!won)giveUp(relayUp?'Không tìm thấy phòng này. Kiểm tra lại mã phòng, và nhờ chủ phòng giữ trang game đang mở.':'Không kết nối được. Kiểm tra mạng rồi thử lại.')},22000);
+ relay=TVLRelay.join(N.code,N.key,{up:()=>{relayUp=true},no:why=>{if(g===gen&&!N.joined)clientMsg(null,{t:'denied',why:why||'Sai mật khẩu phòng.'})},
+  conn:c=>{if(won){c.close();return}wire(c);if(use(c)){lastHost=Date.now();clientMsg(c,{t:'hi',nonce:c.nonce}).catch(()=>{})}}});
+ lib().then(()=>{if(g!==gen||won)return;const peer=N.peer=new Peer({debug:0,config:ICE});
+  peer.on('open',()=>{if(g===gen&&!won)wire(peer.connect(PREFIX+N.code,{reliable:true}))});peer.on('error',()=>{})}).catch(()=>{})}
+function hang(){const p=N.peer,l=relay,c=N.conn;N.peer=null;relay=null;N.conn=null;try{c&&c.relay&&c.end()}catch(e){}try{l&&l.close()}catch(e){}try{p&&p.destroy()}catch(e){}}
 async function clientMsg(c,m){
  if(m.t==='ping')return send(c,{t:'pong'});
- if(m.t==='hi'){clearTimeout(retryT);const f=N.form;
+ if(m.t==='hi'){const f=N.form;
   send(c,N.tok?{t:'join',tok:N.tok}:{t:'join',proof:await sha(m.nonce+':'+N.key),name:f.name,prof:f.prof,dream:f.dream});return}
  if(m.t==='denied'){store(SEAT_KEY,null);N.joined=false;close0();N.screen='join';return fail(clean(m.why,160)||'Không vào được phòng.')}
- if(m.t==='welcome'){N.joined=true;N.lost=false;tries=0;N.seat=m.seat|0;N.tok=String(m.tok);store(SEAT_KEY,{code:N.code,tok:N.tok});N.status='';N.err='';if(!S)N.screen='lobby';draw();return}
+ if(m.t==='welcome'){clearTimeout(retryT);N.joined=true;N.lost=false;tries=0;N.seat=m.seat|0;N.tok=String(m.tok);store(SEAT_KEY,{code:N.code,tok:N.tok,k:N.key});N.status='';N.err='';if(!S)N.screen='lobby';draw();return}
  if(!N.joined)return;
  if(m.t==='seat'){N.seat=m.seat|0;draw()}
  else if(m.t==='lobby'){N.seats=seatsIn(m.seats);draw()}
@@ -211,10 +216,10 @@ N.gate=box=>{ // quyết định có bật hộp thẻ cho người này không
  if(n||S.phase==='over'){bar();return true}
  if(N.peek===key){bar();const d=document.createElement('div');d.className='btns';d.innerHTML='<button class="btn ghost" onclick="NET.peekOn(\'\')">Thu nhỏ</button>';box.appendChild(d);return true}
  const off=N.isOff(S.cur);bar(`${cur().name}${off?' (mất kết nối)':''} đang xem: ${t}`,key);return false};
-function close0(){clearTimeout(retryT);try{N.peer&&N.peer.destroy()}catch(e){}N.peer=null;N.conn=null;conns=[];N.role='off';N.phase='off';N.screen=null;N.modal=null;N.lost=false;N.joined=false;N.status='';bar()}
+function close0(){gen++;clearTimeout(retryT);hang();conns=[];N.role='off';N.phase='off';N.screen=null;N.modal=null;N.lost=false;N.joined=false;N.status='';bar()}
 N.leave=()=>{if(N.role==='host'){bcast({t:'closed',why:'Chủ phòng đã đóng phòng.'});store(ROOM_KEY,null)}
  else if(N.role==='client'){send(N.conn,{t:'leave'});store(SEAT_KEY,null)}
- const p=N.peer;N.peer=null;setTimeout(()=>{try{p&&p.destroy()}catch(e){}},400);
+ const p=N.peer,l=relay;N.peer=null;relay=null;N.conn=null;setTimeout(()=>{try{p&&p.destroy()}catch(e){}try{l&&l.close()}catch(e){}},500);
  S=null;MR=null;LM=null;boardBuilt=false;close0();render()};
 /* nút "Ván mới": chủ phòng đưa mọi người về phòng chờ, khách thì rời phòng */
 N.reset=()=>{if(N.role==='off')return false;if(N.role==='host')toLobby();else N.leave();return true};
@@ -231,13 +236,13 @@ function readForm(){const f=N.form,v=id=>{const e=$$('#'+id);return e?e.value:nu
 const selProf=(v,id,ch='')=>`<select id="${id}" aria-label="Nghề" ${ch}><option value="rand">Nghề ngẫu nhiên</option>${PROFS.map(p=>`<option value="${p.id}" ${v===p.id?'selected':''}>${p.name}</option>`).join('')}</select>`;
 const selDream=(v,id,ch='')=>`<select id="${id}" aria-label="Giấc mơ" ${ch}><option value="rand">Giấc mơ ngẫu nhiên</option>${DREAMS.map(d=>`<option value="${d}" ${String(d)===String(v)?'selected':''}>${FT[d].n}</option>`).join('')}</select>`;
 N.go=s=>{readForm();N.err='';N.screen=s;render()};
-N.create=()=>create();N.joinNow=()=>join();N.resume=()=>resumeRoom();N.rejoin=()=>{const s=load(SEAT_KEY);if(s)join(s)};
+N.create=()=>create();N.joinNow=()=>join();N.resume=()=>resumeRoom();N.rejoin=()=>{const s=load(SEAT_KEY);if(s&&s.k)join(s)};
 N.forget=()=>{store(SEAT_KEY,null);render()};N.forgetRoom=()=>{store(ROOM_KEY,null);render()};
 N.start=()=>startOnline();N.kick=i=>kick(i);
 N.prefs=()=>{const a=$$('#nl_prof'),d=$$('#nl_dream');if(!a||!d)return;N.form.prof=okProf(a.value);N.form.dream=okDream(d.value);
  if(N.role==='host'){N.seats[0].prof=N.form.prof;N.seats[0].dream=N.form.dream;lobbyOut();persist();render()}else send(N.conn,{t:'prefs',prof:N.form.prof,dream:N.form.dream})};
 N.copy=async()=>{try{await navigator.clipboard.writeText(link());N.copied=true}catch(e){N.copied=false}const b=$$('#nl_copy');if(b)b.textContent=N.copied?'Đã chép link':'Không chép được, hãy chép tay'};
-N.card=()=>{const r=load(ROOM_KEY),s=load(SEAT_KEY);
+N.card=()=>{let r=load(ROOM_KEY),s=load(SEAT_KEY);if(r&&r.v!==2)r=null;if(s&&!/^[a-f0-9]{64}$/.test(s.k||''))s=null;
  return `<div class="card netcard"><h4>Chơi online</h4><p class="muted" style="margin:0 0 8px">Mỗi người một máy. Chủ phòng tạo phòng có mật khẩu riêng rồi gửi mã cho bạn bè.</p>
  ${r?`<div class="row"><span>Phòng <b>${clean(r.code,6)}</b> của bạn${r.S?' đang chơi dở':' chưa đóng'}</span><span><button class="btn sm" onclick="NET.resume()">Mở lại phòng</button> <button class="btn sm ghost" onclick="NET.forgetRoom()">Bỏ</button></span></div>`:''}
  ${s?`<div class="row"><span>Bạn từng ở phòng <b>${clean(s.code,6)}</b></span><span><button class="btn sm" onclick="NET.rejoin()">Vào lại</button> <button class="btn sm ghost" onclick="NET.forget()">Bỏ</button></span></div>`:''}
@@ -249,7 +254,7 @@ N.html=()=>{const f=N.form,err=N.err?`<p class="neterr" role="alert">${esc(N.err
   return wrap(`<div class="card"><h4>${c?'Tạo phòng':'Vào phòng'}</h4>${err}<div class="netform">
   ${c?'':`<label>Mã phòng<input id="nf_code" value="${esc(f.code)}" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="6 ký tự"></label>`}
   <label>Tên của bạn<input id="nf_name" value="${esc(f.name)}" maxlength="16" autocomplete="nickname"></label>
-  <label>Mật khẩu phòng<input id="nf_pw" type="password" value="${esc(f.pw)}" maxlength="40" autocomplete="off" placeholder="${c?'ít nhất 4 ký tự':'hỏi chủ phòng'}"></label>
+  <label>Mật khẩu phòng<input id="nf_pw" type="password" value="${esc(f.pw)}" maxlength="40" autocomplete="off" placeholder="${c?'ít nhất 6 ký tự':'hỏi chủ phòng'}"></label>
   <label>Nghề${selProf(f.prof,'nf_prof')}</label><label>Giấc mơ${selDream(f.dream,'nf_dream')}</label></div>
   ${c?'<p class="muted">Đặt mật khẩu riêng cho phòng, đừng dùng mật khẩu bạn đang dùng ở nơi khác.</p>':''}
   <div class="btns"><button class="btn" onclick="${c?'NET.create()':'NET.joinNow()'}">${c?'Tạo phòng':'Vào phòng'}</button><button class="btn ghost" onclick="NET.go(null)">Quay lại</button></div></div>`)}

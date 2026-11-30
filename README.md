@@ -12,7 +12,7 @@ Chơi chung trên một máy hoặc online mỗi người một máy, 1–6 ngư
 2. Người chơi mở link, nhập mật khẩu và tên để vào phòng chờ. Chủ phòng bấm **Bắt đầu ván**.
 3. Ván chạy trên máy chủ phòng: giữ trang mở và đừng khoá màn hình. Ai rớt mạng có thể vào lại.
 
-Các máy nối trực tiếp với nhau (WebRTC) nên thấy được địa chỉ IP của nhau; việc tìm nhau dùng máy chủ công cộng của PeerJS. Một số mạng chặn kết nối trực tiếp, khi đó hãy đổi Wi-Fi/4G. Thư viện: PeerJS 1.5.4, giấy phép MIT (xem `vendor/`).
+Game thử hai đường cùng lúc: nối trực tiếp (WebRTC, các máy thấy được địa chỉ IP của nhau, tìm nhau qua máy chủ công cộng của PeerJS) và trung chuyển qua máy chủ MQTT công cộng (EMQX, HiveMQ, Mosquitto). Dữ liệu trung chuyển được mã hoá bằng khoá dẫn từ mật khẩu phòng, nên hãy đặt mật khẩu khó đoán. Thư viện: PeerJS 1.5.4, giấy phép MIT (xem `vendor/`).
 
 ## Cách chơi nhanh
 
