@@ -4,7 +4,15 @@ Trò chơi bàn cờ tài chính tiếng Việt, chạy ngay trên trình duyệ
 
 **Chơi ngay:** https://tranbahuy1205-dotcom.github.io/thoat-vong-luong/
 
-Chơi chung trên một máy, 1–6 người. Không cần cài đặt, không cần tài khoản.
+Chơi chung trên một máy hoặc online mỗi người một máy, 1–6 người. Không cần cài đặt, không cần tài khoản.
+
+## Chơi online
+
+1. Chủ phòng bấm **Tạo phòng**, đặt mật khẩu riêng, gửi link mời và mật khẩu cho bạn bè.
+2. Người chơi mở link, nhập mật khẩu và tên để vào phòng chờ. Chủ phòng bấm **Bắt đầu ván**.
+3. Ván chạy trên máy chủ phòng: giữ trang mở và đừng khoá màn hình. Ai rớt mạng có thể vào lại.
+
+Các máy nối trực tiếp với nhau (WebRTC) nên thấy được địa chỉ IP của nhau; việc tìm nhau dùng máy chủ công cộng của PeerJS. Một số mạng chặn kết nối trực tiếp, khi đó hãy đổi Wi-Fi/4G. Thư viện: PeerJS 1.5.4, giấy phép MIT (xem `vendor/`).
 
 ## Cách chơi nhanh
 

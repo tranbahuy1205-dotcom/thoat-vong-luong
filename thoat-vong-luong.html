@@ -262,6 +262,14 @@ table.prof th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform
 table.prof th:first-child,table.prof td:first-child{text-align:left}
 table.prof td:first-child{display:flex;align-items:center;gap:8px;font-weight:700}
 table.prof td svg{width:26px;height:26px}
+/* ===== CHƠI ONLINE ===== */
+.netform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.netform label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700}
+.netsetup{max-width:720px}.neterr{background:color-mix(in srgb,var(--neg) 14%,var(--panel2));color:var(--neg);font-weight:700;border-radius:10px;padding:9px 11px;margin:0 0 10px}
+.roomcode{display:flex;align-items:baseline;gap:12px}.roomcode span{color:var(--muted)}.roomcode b{font-size:34px;letter-spacing:.14em;color:var(--accent);font-weight:900;user-select:all}
+.netseat svg{width:18px;height:26px;vertical-align:middle;margin-right:6px}.netseat em{font-style:normal;font-size:10.5px;font-weight:800;background:var(--gold);color:#2e2000;border-radius:99px;padding:1px 7px;margin-left:4px}
+#netbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:40;display:none;align-items:center;gap:10px;background:#14201e;color:#f4efe3;border:1px solid #3a4a46;border-radius:14px;padding:9px 13px;font-size:13.5px;font-weight:600;max-width:calc(100vw - 24px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#netbar.show{display:flex}.btn.nope{opacity:.3}
+@media(max-width:640px){#netbar{bottom:84px;width:calc(100vw - 24px);justify-content:space-between}}
 /* ===== KHOÁ CUỘN TRANG NỀN KHI THẺ ĐANG MỞ ===== */
 .modal,.mbox{overscroll-behavior:contain}
 html.locked{overflow:hidden;scrollbar-gutter:stable}
@@ -313,7 +321,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="modal" class="modal hidden"><div class="mbox" id="modalBox"></div></div>
 <div id="tip" class="tip"></div>
 <div id="toast" class="toast"></div>
+<script src="online.js"></script>
 <script>
+/* Thiếu online.js thì game vẫn chơi chung một máy như cũ */
+if(!window.NET)window.NET=new Proxy({role:'off',seat:0,screen:null,inputs:null},{get:(t,k)=>k in t?t[k]:()=>''});
 /* Mọi số tiền lưu bằng NGHÌN ĐỒNG (k). */
 const $=s=>document.querySelector(s);
 const ri=n=>Math.floor(Math.random()*n);
@@ -428,7 +439,7 @@ trophy:'<path d="M15 10H9a5 5 0 0 0 6.5 8M33 10h6a5 5 0 0 1-6.5 8"/><path d="M15
 book:'<path d="M8 9h13a3 3 0 0 1 3 3v28a3 3 0 0 0-3-3H8z" fill="#fff6dc"/><path d="M40 9H27a3 3 0 0 0-3 3v28a3 3 0 0 1 3-3h13z" fill="#fff6dc"/><path d="M12 16h7M12 21h7M29 16h7M29 21h7"/>',
 };
 const ic=(n,cls='ic')=>`<svg class="${cls}" viewBox="0 0 48 48" fill="none" stroke="#1f2b2a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||ICONS.store}</svg>`;
-const UI={cube:'<path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/>',flat:'<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M12 3.5v17"/>',rotl:'<path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1 1 4 13"/>',rotr:'<path d="M20 4v5h-5"/><path d="M19.4 9A8 8 0 1 0 20 13"/>',book:'<path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>',reset:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',dice:'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',sound:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',mute:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>'};
+const UI={cube:'<path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/>',flat:'<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M12 3.5v17"/>',rotl:'<path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1 1 4 13"/>',rotr:'<path d="M20 4v5h-5"/><path d="M19.4 9A8 8 0 1 0 20 13"/>',book:'<path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>',reset:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',dice:'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',room:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 5.2a3.2 3.2 0 0 1 0 5.8M17.5 13.8c2.1.7 3.5 2.6 3.5 5.2"/>',sound:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',mute:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>'};
 const ui=n=>`<svg class="ui" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${UI[n]}</svg>`;
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);const f=v=>Math.max(0,Math.min(255,Math.round(amt<0?v*(1+amt):v+(255-v)*amt)));return '#'+[n>>16,n>>8&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join('')}
 let PSEQ=0;
@@ -627,19 +638,24 @@ const cashflow=p=>income(p)-totalExp(p);
 const dreamPrice=i=>FT[i].cost*(1+((S.marks||{})[i]||[]).length);
 
 /* ===================== TRẠNG THÁI ===================== */
-let S=null,MR=null,ACTS=[],animating=false,SETUP_N=3,SETUP_NAMES=[],boardBuilt=false,lastRoll=-1;
+let S=null,MR=null,LM=null,ACTS=[],MACTS=[],ASEAT=[],REG='s',animating=false,SETUP_N=3,SETUP_NAMES=[],boardBuilt=false,lastRoll=-1;
 let OPEN={inc:true,exp:true,ast:false,debt:false};
 let VIEW={mode:'3d',rz:0};try{Object.assign(VIEW,JSON.parse(localStorage.getItem('tvl-view')||'{}'))}catch(e){}
 const SAVE='thoat-vong-luong-v2';
-function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function save(){if(NET.role!=='off')return;try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
 function loadSaved(){try{const s=localStorage.getItem(SAVE);return s?JSON.parse(s):null}catch(e){return null}}
 function clearSaved(){try{localStorage.removeItem(SAVE)}catch(e){}}
 function saveView(){try{localStorage.setItem('tvl-view',JSON.stringify(VIEW))}catch(e){}}
-function on(fn){ACTS.push(fn);return `A(${ACTS.length-1})`}
+function on(fn,seat){if(REG==='m'){MACTS.push(fn);ASEAT.push(seat??null);return `MA(${MACTS.length-1})`}ACTS.push(fn);return `A(${ACTS.length-1})`}
+/* nút thuộc về một người chơi cụ thể (dùng khi chơi online) */
+function ons(seat,fn){return `${on(fn,seat)}" data-seat="${seat}`}
+function MA(i){if(NET.role==='client')return NET.act(i);const f=MACTS[i];if(f)f()}
+/* đọc ô nhập trong hộp thẻ: khi chơi online lấy giá trị người bấm gửi lên */
+function iv(id){const v=NET.inputs?NET.inputs[id]:($('#'+id)||{}).value;const n=Number(v);return Number.isFinite(n)?Math.max(0,Math.min(1e7,n)):0}
 function A(i){const f=ACTS[i];if(f)f()}
 const cur=()=>S.players[S.cur];
 function log(m){S.log.unshift({t:S.turn,m});if(S.log.length>150)S.log.length=150}
-let toastT;function toast(m){SFX.error();const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3200)}
+let toastT;function toast(m){if(NET.toast(m))return;SFX.error();const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3200)}
 const dot=p=>`<i class="dot" style="background:${p.color}"></i>`;
 const DECKS=[
  {k:'small',n:'Cơ hội nhỏ',s:'ô Cơ hội · vốn ≤ 50 tr',ic:'bulb',c:'#2e9a6c',tip:'Rút khi dừng ô Cơ hội (xanh lá) và chọn thẻ nhỏ: cổ phiếu, căn hộ nhỏ, đất nền, kinh doanh nhỏ, vàng.'},
@@ -650,7 +666,8 @@ const CHIP_SUB={luong:'nhận lương',tuthien:'góp 10%',embe:'+1 con',matviec:
 function draw(k){S.lastDeck=k;if(!S.decks[k].length){S.decks[k]=shuffle(S.disc[k]);S.disc[k]=[]}const i=S.decks[k].pop();S.disc[k].push(i);return i}
 function openModal(fn){MR=fn;render()}
 function closeM(){MR=null;render()}
-function finish(){MR=null;if(S.phase!=='over')S.phase='end';render()}
+function closeLM(){LM=null;render()}
+function finish(){if(NET.cmd('finish',{}))return;MR=null;if(S.phase!=='over')S.phase='end';render()}
 function head(icon,title,tone,sub){return `<div class="mhead tone-${tone}"><div class="micon">${ic(icon,'')}</div><div><div class="msub">${sub||''}</div><h2>${title}</h2></div></div>`}
 function info(icon,title,tone,body,sub){return `${head(icon,title,tone,sub)}<p>${body}</p><div class="btns"><button class="btn" onclick="${on(finish)}">Xong</button></div>`}
 
@@ -660,11 +677,11 @@ function mkPlayer(name,color,pid,dream){const P=PROFS.find(x=>x.id===pid);
   pos:0,fast:false,fpos:0,fincome:0,fstart:0,skip:0,charity:0,ftChar:false,dream,out:false,won:false};
  p.cash=P.save+cashflow(p);return p}
 
-function startGame(){const n=SETUP_N;const players=[];const dl=shuffle([...DREAMS]);const pl=shuffle(PROFS.map(p=>p.id));
- for(let i=0;i<n;i++){const name=(($('#pn'+i)||{}).value||'').trim()||`Người chơi ${i+1}`;
-  let pid=$('#pp'+i).value;if(pid==='rand')pid=pl.pop()||PROFS[ri(PROFS.length)].id;
-  let d=$('#pd'+i).value;d=d==='rand'?(dl.pop()??DREAMS[ri(DREAMS.length)]):+d;
-  players.push(mkPlayer(name,COLORS[i],pid,d))}
+function startGame(){buildGame(range(SETUP_N).map(i=>({name:(($('#pn'+i)||{}).value||'').trim()||`Người chơi ${i+1}`,prof:$('#pp'+i).value,dream:$('#pd'+i).value})))}
+function buildGame(specs){animating=false;const n=specs.length;const players=[];const dl=shuffle([...DREAMS]);const pl=shuffle(PROFS.map(p=>p.id));
+ specs.forEach((s,i)=>{let pid=s.prof;if(pid==='rand')pid=pl.pop()||PROFS[ri(PROFS.length)].id;
+  let d=s.dream;d=d==='rand'?(dl.pop()??DREAMS[ri(DREAMS.length)]):+d;
+  players.push(mkPlayer(s.name,COLORS[i],pid,d))});
  S={players,cur:0,sel:0,phase:'roll',turn:1,dice:[],roll:0,log:[],msg:'',own:{},marks:{},
   decks:{small:shuffle(range(SMALL.length)),big:shuffle(range(BIG.length)),market:shuffle(range(MARKET.length)),doodad:shuffle(range(DOODAD.length))},
   disc:{small:[],big:[],market:[],doodad:[]}};
@@ -675,20 +692,20 @@ function startGame(){const n=SETUP_N;const players=[];const dl=shuffle([...DREAM
  S.cur=pool[0];log(`${players[S.cur].name} đi trước, sau đó lần lượt theo thứ tự.`);
  boardBuilt=false;startTurn()}
 
-function startTurn(){const p=cur();S.sel=S.cur;S.msg='';S.lastDeck=null;
+function startTurn(){const p=cur();S.sel=NET.live()?NET.seat:S.cur;S.msg='';S.lastDeck=null;
  if(!p.fast&&passive(p)>totalExp(p)){enterFast(p);return}
  if(p.skip>0){p.skip--;S.phase='end';S.msg=`${p.name} đang thất nghiệp hoặc tái cấu trúc sau phá sản, mất lượt này${p.skip?` (còn ${p.skip} lượt nữa)`:''}.`;log(S.msg)}
  else{S.phase='roll';SFX.turn()}
  MR=null;render()}
 
-function rollDice(n){if(S.phase!=='roll'||animating)return;const p=cur();
+function rollDice(n){if(NET.cmd('roll',{n}))return;if(S.phase!=='roll'||animating)return;const p=cur();
  if(!p.fast&&p.charity>0)p.charity--;
  const d=range(n).map(()=>1+ri(6));S.dice=d;S.roll++;const steps=d.reduce((a,b)=>a+b,0);
  S.phase='moving';log(`${p.name} tung ${d.join(' + ')} = ${steps}`);render();SFX.dice();setTimeout(()=>SFX.thud(),880);
- let left=steps,paydays=0;animating=true;
- const step=()=>{if(p.fast){p.fpos=(p.fpos+1)%FT.length;if(FT[p.fpos].t==='ngay')paydays++}
+ let left=steps,paydays=0;animating=true;const game=S;
+ const step=()=>{if(S!==game)return;if(p.fast){p.fpos=(p.fpos+1)%FT.length;if(FT[p.fpos].t==='ngay')paydays++}
   else{p.pos=(p.pos+1)%RAT.length;if(RAT[p.pos]==='luong')paydays++}
-  left--;updatePawns(true);SFX.step(steps-left);if(left>0)setTimeout(step,190);else setTimeout(()=>{animating=false;afterMove(p,paydays)},260)};
+  left--;updatePawns(true);NET.pos(p);SFX.step(steps-left);if(left>0)setTimeout(step,190);else setTimeout(()=>{if(S!==game)return;animating=false;afterMove(p,paydays)},260)};
  setTimeout(step,1050)}
 
 function afterMove(p,n){S.phase='resolving';doPaydays(p,n,()=>resolveSquare(p))}
@@ -733,14 +750,14 @@ function bankruptOut(p){SFX.sad();p.out=true;delete p.bk;log(`${p.name} phá s�
  openModal(()=>`${head('alert',esc(p.name)+' rời cuộc chơi','danger','Phá sản')}<p>Đã bán hết tài sản và được xoá một nửa nợ tiêu dùng nhưng dòng tiền vẫn âm. Bài học: <b>chi phí cố định cao + nợ tiêu dùng</b> là con đường nhanh nhất tới phá sản.</p><div class="btns"><button class="btn" onclick="${on(()=>{MR=null;nextPlayer()})}">Tiếp tục</button></div>`)}
 
 /* ---------- ngân hàng ---------- */
-function borrow(p,amt){amt=Math.round(amt/LOAN_UNIT)*LOAN_UNIT;if(amt<=0)return false;
+function borrow(p,amt){if(NET.cmd('borrow',{amt}))return false;amt=Math.round(amt/LOAN_UNIT)*LOAN_UNIT;if(amt<=0)return false;
  if(p.fast){toast('Trên Đường Cao Tốc không được vay ngân hàng.');return false}
  if(p.bk){toast('Đang phá sản, ngân hàng không cho vay.');return false}
  p.loan+=amt;p.cash+=amt;SFX.stamp();log(`${p.name} vay ngân hàng ${fmt(amt)} (lãi ${fmt(amt/10)}/tháng)`);return true}
-function repay(p,amt){amt=Math.min(Math.round(amt/LOAN_UNIT)*LOAN_UNIT,p.loan);
+function repay(p,amt){if(NET.cmd('repay',{amt}))return;amt=Math.min(Math.round(amt/LOAN_UNIT)*LOAN_UNIT,p.loan);
  if(amt<=0){toast('Không có khoản vay để trả.');return}if(p.cash<amt){toast('Không đủ tiền mặt.');return}
  p.cash-=amt;p.loan-=amt;SFX.mark();log(`${p.name} trả nợ vay ngân hàng ${fmt(amt)}`);render()}
-function payoff(p,d){if(p.cash<d.bal){toast('Không đủ tiền mặt để trả hết khoản này.');return}
+function payoff(p,d){if(NET.cmd('payoff',{k:d.k}))return;if(p.cash<d.bal){toast('Không đủ tiền mặt để trả hết khoản này.');return}
  p.cash-=d.bal;SFX.mark();p.debts=p.debts.filter(x=>x!==d);log(`${p.name} trả hết ${d.name} (${fmt(d.bal)}), giảm chi phí ${fmt(d.pay)}/tháng`);render()}
 function loanBox(p){if(p.fast)return '';
  return `<div class="loanbox">${ic('museum','ui')}<b>Vay ngân hàng</b> <input id="lb" type="number" min="10" step="10" value="10" style="width:76px"> tr <button class="btn xs" onclick="${on(()=>{if(borrow(p,(+$('#lb').value||0)*1000))render()})}">Vay</button><small class="muted">lãi 10%/tháng</small></div>`}
@@ -761,7 +778,7 @@ function mOpp(){const p=cur();return `${head('bulb','Cơ hội đầu tư','smal
  <div class="facts"><div><span>Cơ hội nhỏ</span><b>Vốn tối đa 50 tr</b><br><small class="muted">cổ phiếu, căn hộ nhỏ, đất nền, kinh doanh nhỏ, vàng</small></div><div><span>Cơ hội lớn</span><b>Vốn từ 60 tr</b><br><small class="muted">khu trọ, chung cư mini, homestay, doanh nghiệp</small></div></div>
  <p class="muted">Tiền mặt của ${esc(p.name)}: <b>${fmt(p.cash)}</b>. Có thể vay ngân hàng nếu thiếu.</p>
  <div class="btns"><button class="btn" onclick="${on(()=>drawDeal('small'))}">Rút Cơ hội nhỏ</button><button class="btn" style="background:#0c3c33" onclick="${on(()=>drawDeal('big'))}">Rút Cơ hội lớn</button></div>`}
-function drawDeal(kind){const p=cur();const c=(kind==='small'?SMALL:BIG)[draw(kind)];
+function drawDeal(kind){const p=cur();S.offer=null;const c=(kind==='small'?SMALL:BIG)[draw(kind)];
  const title=c.t==='stock'?`Cổ phiếu ${c.sym} giá ${fmt(c.price)}`:c.t==='split'?`Biến động cổ phiếu ${c.sym}`:c.t==='gold'?`Vàng ${fmt(c.price)}/chỉ`:c.n;
  log(`${p.name} rút thẻ ${kind==='small'?'Cơ hội nhỏ':'Cơ hội lớn'}: ${title}`);SFX.card();
  if(c.t==='split'){const lines=applySplit(c);return openModal(()=>`${head('chart','Biến động cổ phiếu '+c.sym,'small','Cơ hội nhỏ')}<p>${esc(c.d)}</p>${lines.length?`<div class="box">${lines.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:'<p class="muted">Hiện không ai giữ cổ phiếu này.</p>'}<div class="btns"><button class="btn" onclick="${on(finish)}">Xong</button></div>`)}
@@ -779,11 +796,12 @@ function mStock(c,kind){const p=cur();const st=STOCKS[c.sym];const own=p.stocks[
   <div class="row"><span><input id="qb" class="qty" type="number" min="1" step="100" value="${Math.min(sug,5000)}" data-price="${c.price}" data-max="9999999" oninput="qtyCalc(this)"> cổ phiếu</span>
   <span class="qbtns">${[100,500,1000].map(n=>`<button class="btn xs ghost" onclick="setQty('qb',${n})">${n}</button>`).join('')}<button class="btn xs ghost" onclick="setQty('qb',${Math.floor(p.cash/c.price)})">Hết tiền mặt (${Math.floor(p.cash/c.price)})</button></span></div>
   <div class="calc" id="qbc"></div>
-  <div class="btns"><button class="btn" id="qbb" onclick="${on(()=>buyStock(p,c,+$('#qb').value))}">Mua</button><button class="btn warn" id="qbl" onclick="${on(()=>buyQtyLoan(p,+$('#qb').value*c.price,()=>buyStock(p,c,+$('#qb').value)))}">Vay thêm rồi mua</button></div>
+  <div class="btns"><button class="btn" id="qbb" onclick="${on(()=>buyStock(p,c,iv('qb')))}">Mua</button><button class="btn warn" id="qbl" onclick="${on(()=>buyQtyLoan(p,iv('qb')*c.price,()=>buyStock(p,c,iv('qb'))))}">Vay thêm rồi mua</button></div>
   <small class="muted">Đang có ${own} cổ phiếu ${c.sym}</small></div>
  <div class="box"><h4>Bán ở giá ${fmt(c.price)} (ai đang giữ ${c.sym} đều được bán)</h4>
- ${holders.length?holders.map(({q,i})=>{const h=q.stocks[c.sym];return `<div class="row"><span>${dot(q)} ${esc(q.name)}: ${h.qty} cp, giá vốn TB ${fmt(Math.round(h.cost/h.qty))}</span><span><input id="qs${i}" type="number" min="1" value="${h.qty}" style="width:80px"> <button class="btn sm ghost" onclick="${on(()=>sellStock(q,c,+$('#qs'+i).value))}">Bán</button></span></div>`}).join(''):'<p class="muted">Chưa ai nắm giữ cổ phiếu này.</p>'}
- </div><div class="btns"><button class="btn" onclick="${on(finish)}">Xong</button></div>`}
+ ${holders.length?holders.map(({q,i})=>{const h=q.stocks[c.sym];return `<div class="row" data-owner="${i}"><span>${dot(q)} ${esc(q.name)}: ${h.qty} cp, giá vốn TB ${fmt(Math.round(h.cost/h.qty))}</span><span><input id="qs${i}" type="number" min="1" value="${h.qty}" style="width:80px"> <button class="btn sm ghost" onclick="${ons(i,()=>sellStock(q,c,iv('qs'+i)))}">Bán</button></span></div>`}).join(''):'<p class="muted">Chưa ai nắm giữ cổ phiếu này.</p>'}
+ </div><div class="btns"><button class="btn" onclick="${on(finish)}">${doneLabel(holders.map(o=>o.i))}</button></div>`}
+function doneLabel(seats){const w=NET.live()?[...new Set(seats)].filter(i=>i!==S.cur&&!NET.isOff(i)):[];return w.length?`Xong, không chờ ${w.map(i=>esc(S.players[i].name)).join(', ')} bán nữa`:'Xong'}
 function stockInfo(c,st){const fixed=st.hi===st.lo;const pos=fixed?50:Math.max(0,Math.min(100,(c.price-st.lo)/(st.hi-st.lo)*100));
  const zone=fixed?['Giá cố định','muted']:pos<=25?['Vùng giá thấp: thời điểm tốt để MUA','pos']:pos>=55?['Vùng giá cao: thời điểm tốt để BÁN','neg']:['Vùng giá giữa','muted'];
  return `<div class="stk-name"><b>${c.sym}</b><span>${esc(st.name)}</span><em>${esc(st.kind)}</em></div>
@@ -806,7 +824,7 @@ function mGold(c){const p=cur();return `${head('gold','Vàng miếng','small','C
  <div class="box buy"><h4>${esc(p.name)} mua</h4><div class="row"><span><input id="gq" class="qty" type="number" min="1" max="${c.max}" value="${Math.max(1,Math.min(c.max,Math.floor(p.cash/c.price)))}" data-price="${c.price}" data-max="${c.max}" oninput="qtyCalc(this)"> chỉ</span>
  <span class="qbtns">${[1,3,5].filter(n=>n<=c.max).map(n=>`<button class="btn xs ghost" onclick="setQty('gq',${n})">${n} chỉ</button>`).join('')}<button class="btn xs ghost" onclick="setQty('gq',${c.max})">Tối đa (${c.max})</button></span></div>
  <div class="calc" id="gqc"></div>
- <div class="btns"><button class="btn" id="gqb" onclick="${on(()=>buyGold(p,c,+$('#gq').value))}">Mua</button><button class="btn warn" id="gql" onclick="${on(()=>buyQtyLoan(p,Math.min(c.max,+$('#gq').value)*c.price,()=>buyGold(p,c,+$('#gq').value)))}">Vay thêm rồi mua</button><button class="btn ghost" onclick="${on(finish)}">Bỏ qua</button></div></div>`}
+ <div class="btns"><button class="btn" id="gqb" onclick="${on(()=>buyGold(p,c,iv('gq')))}">Mua</button><button class="btn warn" id="gql" onclick="${on(()=>buyQtyLoan(p,Math.min(c.max,iv('gq'))*c.price,()=>buyGold(p,c,iv('gq'))))}">Vay thêm rồi mua</button><button class="btn ghost" onclick="${on(finish)}">Bỏ qua</button></div></div>`}
 function setQty(id,n){const e=$('#'+id);if(!e)return;e.value=Math.max(0,n);qtyCalc(e)}
 function qtyCalc(el){if(!S)return;const p=cur();const price=+el.dataset.price,max=+el.dataset.max;let q=Math.max(0,Math.floor(+el.value||0));
  const over=q>max;if(over)q=max;const cost=q*price,left=p.cash-cost,ln=left<0?Math.ceil(-left/LOAN_UNIT)*LOAN_UNIT:0;
@@ -831,12 +849,12 @@ function mAsset(c,kind){const p=cur();const mort=c.price-c.down;const need=Math.
  <p class="muted">${esc(p.name)} có ${fmt(p.cash)}${need?`, thiếu ${fmt(need)}: sẽ vay ${fmt(ln)} (thêm ${fmt(ln/10)}/tháng)`:''}. Dòng tiền sau khi mua: <b class="${cfAfter<0?'neg':'pos'}">${fmt(cfAfter)}</b>/tháng.</p>
  <div class="btns"><button class="btn" onclick="${on(()=>{if(buyAsset(p,c))finish()})}">${esc(p.name)} ${need?`vay ${fmt(ln)} rồi mua`:'mua'}</button><button class="btn ghost" onclick="${on(finish)}">Không ai mua, bỏ thẻ</button></div>
  ${others.length?`<div class="box sellcard"><h4>Hoặc bán thẻ này cho người chơi khác</h4><small class="muted">Người rút thẻ có quyền bán lại thẻ. Mọi người thoả thuận giá, người mua trả ${esc(p.name)} giá đó, rồi tự trả khoản trả trước ${fmt(c.down)} để nhận tài sản (thiếu thì vay ngân hàng).</small>
- <div class="row"><span>Giá bán thẻ đã thoả thuận: <input id="tfee" type="number" min="0" step="1" value="0" style="width:72px"> tr</span></div>
- ${others.map(o=>{const nd=Math.max(0,c.down-o.q.cash);return `<div class="row"><span>${dot(o.q)} <b>${esc(o.q.name)}</b><br><small class="muted">tiền mặt ${fmt(o.q.cash)} · dòng tiền ${fmt(cashflow(o.q))}/tháng${nd?` · sẽ vay thêm khoảng ${fmt(Math.ceil(nd/LOAN_UNIT)*LOAN_UNIT)}`:''}</small></span><button class="btn sm" style="background:${o.q.color}" onclick="${on(()=>transferDeal(p,c,o.i))}">${esc(o.q.name)} mua thẻ</button></div>`}).join('')}</div>`:''}`}
+ <div class="row"><span>${NET.live()?'Giá bán thẻ':'Giá bán thẻ đã thoả thuận'}: <input id="tfee" type="number" min="0" step="1" value="${NET.live()&&S.offer!=null?S.offer/1000:0}" style="width:72px"> tr</span>${NET.live()?`<button class="btn sm ghost" onclick="${on(()=>{S.offer=Math.round(iv('tfee'))*1000;log(`${p.name} chào bán thẻ ${c.n} giá ${fmt(S.offer)}`);render()})}">Chào bán giá này</button>`:''}</div>
+ ${others.map(o=>{const nd=Math.max(0,c.down-o.q.cash);return `<div class="row"><span>${dot(o.q)} <b>${esc(o.q.name)}</b><br><small class="muted">tiền mặt ${fmt(o.q.cash)} · dòng tiền ${fmt(cashflow(o.q))}/tháng${nd?` · sẽ vay thêm khoảng ${fmt(Math.ceil(nd/LOAN_UNIT)*LOAN_UNIT)}`:''}</small></span>${NET.live()&&S.offer==null?'<small class="muted">chờ chào giá</small>':`<button class="btn sm" style="background:${o.q.color}" onclick="${ons(o.i,()=>transferDeal(p,c,o.i))}">${esc(o.q.name)} mua thẻ${NET.live()?' giá '+fmt(S.offer):''}</button>`}</div>`}).join('')}</div>`:''}`}
 function buyAsset(p,c){if(p.cash<c.down){const ln=Math.ceil((c.down-p.cash)/LOAN_UNIT)*LOAN_UNIT;if(!borrow(p,ln))return false}
  p.cash-=c.down;SFX.buy();p.props.push({id:uid(),n:c.n,k:c.k,type:c.type,price:c.price,down:c.down,mort:c.price-c.down,cf:c.cf,units:c.units||0});
  log(`${p.name} mua ${c.n}: trả trước ${fmt(c.down)}, dòng tiền ${fmt(c.cf)}/tháng`);return true}
-function transferDeal(p,c,idx){const q=S.players[idx];SFX.sell();const fee=Math.max(0,Math.round(+$('#tfee').value||0))*1000;const total=c.down+fee;
+function transferDeal(p,c,idx){const q=S.players[idx];SFX.sell();const fee=NET.live()?(S.offer||0):Math.round(iv('tfee'))*1000;const total=c.down+fee;
  if(q.cash<total){const ln=Math.ceil((total-q.cash)/LOAN_UNIT)*LOAN_UNIT;if(!borrow(q,ln))return}
  q.cash-=fee;p.cash+=fee;buyAsset(q,c);if(fee)log(`${q.name} trả ${p.name} ${fmt(fee)} để mua lại thẻ`);finish()}
 
@@ -845,16 +863,16 @@ function applyBoost(c){const lines=[];S.players.forEach(q=>{if(q.out||q.fast)ret
 function sellProp(q,a,offer){const net=offer-a.mort;q.props=q.props.filter(x=>x.id!==a.id);q.cash+=net;SFX.sell();
  log(`${q.name} bán ${a.n} giá ${fmt(offer)}, trả nợ ${fmt(a.mort)}, nhận ${fmt(net)} (${net-a.down>=0?'lãi':'lỗ'} ${fmt(Math.abs(net-a.down))} so với vốn)`);render()}
 function sellGold(q,n,price){const g=q.gold;n=Math.min(Math.floor(n||0),g.qty);if(n<=0)return;const basis=Math.round(g.cost*n/g.qty);g.cost-=basis;g.qty-=n;q.cash+=n*price;SFX.sell();if(!g.qty)g.cost=0;log(`${q.name} bán ${n} chỉ vàng giá ${fmt(price)}: nhận ${fmt(n*price)}`);render()}
-function mMarket(c,lines){const p=cur();let body='';
- if(c.t==='sell'){const rows=[];S.players.forEach(q=>{if(q.out||q.fast)return;q.props.forEach(a=>{if(c.types.includes(a.type))rows.push({q,a,offer:offerFor(c,a)})})});
-  body=rows.length?`<div class="box"><h4>Ai có tài sản này đều được bán</h4>${rows.map(({q,a,offer})=>{const net=offer-a.mort;return `<div class="row"><span>${dot(q)} <b>${esc(q.name)}</b>: ${esc(a.n)}<br><small class="muted">Giá ${fmt(offer)} − nợ ${fmt(a.mort)} = nhận ${fmt(net)} (vốn đã bỏ ${fmt(a.down)})</small></span>${net>=0?`<button class="btn sm" onclick="${on(()=>sellProp(q,a,offer))}">Bán</button>`:'<small class="neg">Giá thấp hơn nợ</small>'}</div>`}).join('')}</div>`:'<p class="muted">Hiện không ai sở hữu loại tài sản này.</p>'}
- else if(c.t==='goldsell'){const hs=S.players.map((q,i)=>({q,i})).filter(o=>!o.q.out&&!o.q.fast&&o.q.gold.qty>0);
-  body=hs.length?`<div class="box">${hs.map(({q,i})=>`<div class="row"><span>${dot(q)} ${esc(q.name)}: ${q.gold.qty} chỉ (giá vốn TB ${fmt(Math.round(q.gold.cost/q.gold.qty))})</span><span><input id="gs${i}" type="number" min="1" value="${q.gold.qty}" style="width:70px"> <button class="btn sm" onclick="${on(()=>sellGold(q,+$('#gs'+i).value,c.price))}">Bán</button></span></div>`).join('')}</div>`:'<p class="muted">Hiện không ai có vàng.</p>'}
+function mMarket(c,lines){const p=cur();let body='';let sellers=[];
+ if(c.t==='sell'){const rows=[];S.players.forEach(q=>{if(q.out||q.fast)return;q.props.forEach(a=>{if(c.types.includes(a.type))rows.push({q,a,offer:offerFor(c,a)})})});sellers=rows.map(o=>S.players.indexOf(o.q));
+  body=rows.length?`<div class="box"><h4>Ai có tài sản này đều được bán</h4>${rows.map(({q,a,offer})=>{const net=offer-a.mort;return `<div class="row"><span>${dot(q)} <b>${esc(q.name)}</b>: ${esc(a.n)}<br><small class="muted">Giá ${fmt(offer)} − nợ ${fmt(a.mort)} = nhận ${fmt(net)} (vốn đã bỏ ${fmt(a.down)})</small></span>${net>=0?`<button class="btn sm" onclick="${ons(S.players.indexOf(q),()=>sellProp(q,a,offer))}">Bán</button>`:'<small class="neg">Giá thấp hơn nợ</small>'}</div>`}).join('')}</div>`:'<p class="muted">Hiện không ai sở hữu loại tài sản này.</p>'}
+ else if(c.t==='goldsell'){const hs=S.players.map((q,i)=>({q,i})).filter(o=>!o.q.out&&!o.q.fast&&o.q.gold.qty>0);sellers=hs.map(o=>o.i);
+  body=hs.length?`<div class="box">${hs.map(({q,i})=>`<div class="row"><span>${dot(q)} ${esc(q.name)}: ${q.gold.qty} chỉ (giá vốn TB ${fmt(Math.round(q.gold.cost/q.gold.qty))})</span><span><input id="gs${i}" type="number" min="1" value="${q.gold.qty}" style="width:70px"> <button class="btn sm" onclick="${ons(i,()=>sellGold(q,iv('gs'+i),c.price))}">Bán</button></span></div>`).join('')}</div>`:'<p class="muted">Hiện không ai có vàng.</p>'}
  else if(c.t==='damage'||c.t==='taxbiz'){const has=c.t==='damage'?p.props.some(a=>a.k==='re'):p.props.some(a=>a.k==='biz');
   if(has)return `${head('chart',esc(c.n),'market','Thị trường')}<p>${esc(c.d)}</p><div class="btns"><button class="btn warn" onclick="${on(()=>pay(p,c.amt,c.n,finish))}">Trả ${fmt(c.amt)}</button></div>`;
   body=`<p class="muted">${esc(p.name)} không có tài sản bị ảnh hưởng nên không mất gì.</p>`}
  else if(c.t==='boost')body=lines.length?`<div class="box">${lines.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:'<p class="muted">Không ai sở hữu tài sản được hưởng lợi.</p>';
- return `${head('chart',esc(c.n),'market','Thị trường')}<p>${esc(c.d)}</p>${body}<div class="btns"><button class="btn" onclick="${on(finish)}">Xong</button></div>`}
+ return `${head('chart',esc(c.n),'market','Thị trường')}<p>${esc(c.d)}</p>${body}<div class="btns"><button class="btn" onclick="${on(finish)}">${doneLabel(sellers)}</button></div>`}
 const doodadAmt=(p,c)=>c.perChild?c.perChild*p.children:(c.ifChild&&!p.children?0:c.amt);
 function mDoodad(c){const p=cur();const amt=doodadAmt(p,c);const h=head('bag',esc(c.n),'doodad','Chi tiêu vặt');
  if(!amt)return `${h}<p>${esc(c.d)}</p><p class="muted">${esc(p.name)} chưa có con nên không phải trả khoản này.</p><div class="btns"><button class="btn" onclick="${on(finish)}">Xong</button></div>`;
@@ -916,7 +934,7 @@ function checkWin(p){if(p.fincome>=p.fstart+FT_GOAL){win(p,`tăng Thu nhập Ng�
 function win(p,reason){SFX.win();p.won=true;S.phase='over';S.winner=S.players.indexOf(p);log(`${p.name} CHIẾN THẮNG: ${reason}. Ván đấu kết thúc.`);openModal(()=>mGameOver(reason))}
 
 /* ---------- lượt ---------- */
-function endTurn(){if(S.phase!=='end')return;SFX.card();nextPlayer()}
+function endTurn(){if(NET.cmd('end',{}))return;if(S.phase!=='end')return;SFX.card();nextPlayer()}
 function nextPlayer(){const n=S.players.length;
  for(let k=1;k<=n;k++){const i=(S.cur+k)%n;const q=S.players[i];if(!q.out&&!q.won){if(i<=S.cur)S.turn++;S.cur=i;startTurn();return}}
  S.phase='over';openModal(()=>mGameOver(''))}
@@ -924,8 +942,8 @@ function mGameOver(reason){const w=S.winner!=null?S.players[S.winner]:null;
  const rank=[...S.players].sort((a,b)=>(b.won-a.won)||(b.fast-a.fast)||((a.out?1:0)-(b.out?1:0))||(b.fast?b.fincome-a.fincome:passive(b)-passive(a)));
  return `${head('trophy',w?esc(w.name)+' chiến thắng!':'Kết thúc ván','dream','Tự do tài chính')}${w?`<p>${esc(w.name)} đã ${esc(reason)}. Theo luật, ván đấu kết thúc ngay khi có người thắng.</p>`:''}
  <div class="box">${rank.map((q,i)=>`<div class="row"><span>${i+1}. ${dot(q)} <b>${esc(q.name)}</b></span><span>${q.won?'Chiến thắng':q.out?'Phá sản':q.fast?'Đường Cao Tốc · '+fmt(q.fincome):'Vòng Lương · thụ động '+fmt(passive(q))}</span></div>`).join('')}</div>
- <div class="btns"><button class="btn" onclick="${on(resetGame)}">Ván mới</button><button class="btn ghost" onclick="${on(closeM)}">Xem lại bàn cờ</button></div>`}
-function resetGame(){S=null;MR=null;boardBuilt=false;clearSaved();render()}
+ <div class="btns"><button class="btn" onclick="${ons(0,resetGame)}">${NET.live()?'Chủ phòng: về phòng chờ':'Ván mới'}</button><button class="btn ghost" onclick="${ons(0,closeM)}">Xem lại bàn cờ</button></div>`}
+function resetGame(){LM=null;if(NET.reset())return;S=null;MR=null;boardBuilt=false;clearSaved();render()}
 
 /* ===================== BÀN CỜ 3D ===================== */
 const FACES='<i class="fc f1"></i><i class="fc f2"></i><i class="fc f3"></i><i class="fc f4"></i>';
@@ -1007,17 +1025,18 @@ function applyView(){const sc=$('#scene');if(!sc)return;sc.classList.toggle('fla
  const vb=$('#viewBtn');if(vb)vb.innerHTML=VIEW.mode==='3d'?ui('flat')+'2D':ui('cube')+'3D'}
 function toggleView(){VIEW.mode=VIEW.mode==='3d'?'2d':'3d';saveView();applyView()}
 function rotateBoard(d){VIEW.rz+=d*90;saveView();applyView()}
-function openRules(){openModal(mRules)}
+function openRules(){LM=mRules;render()}
 setTimeout(()=>{mRules.noWallet=true;mNewGame.noWallet=true},0);
-function askNew(){openModal(mNewGame)}
+function askNew(){LM=mNewGame;render()}
 
 /* ===================== THANH BÊN ===================== */
 function sideHTML(){return turnPanel()+chips()+statement(S.players[S.sel])+logPanel()}
 function turnPanel(){const p=cur();const prof=PROFS.find(x=>x.id===p.prof);
- if(S.phase==='over'){const w=S.winner!=null?S.players[S.winner]:null;return `<div class="card turn" style="--pc:${w?w.color:'#999'}"><div class="tc-top"><div class="avatar">${ic('trophy','')}</div><div><div class="tc-name">${w?esc(w.name)+' chiến thắng':'Ván đã kết thúc'}</div><div class="tc-sub">Ván đấu đã kết thúc</div></div></div><div class="cta"><button class="btn lg" onclick="${on(resetGame)}">Ván mới</button></div></div>`}
+ if(S.phase==='over'){const w=S.winner!=null?S.players[S.winner]:null;return `<div class="card turn" style="--pc:${w?w.color:'#999'}"><div class="tc-top"><div class="avatar">${ic('trophy','')}</div><div><div class="tc-name">${w?esc(w.name)+' chiến thắng':'Ván đã kết thúc'}</div><div class="tc-sub">Ván đấu đã kết thúc</div></div></div><div class="cta"><button class="btn lg" onclick="${on(resetGame)}">${!NET.live()?'Ván mới':NET.role==='host'?'Về phòng chờ':'Rời phòng'}</button></div></div>`}
  const st=S.phase==='roll'?0:S.phase==='end'?2:1;
  let b='';
- if(S.phase==='roll'){const opts=p.fast?(p.ftChar?[1,2,3]:[2]):(p.charity>0?[1,2]:[1]);
+ if(NET.live()&&NET.seat!==S.cur)b=`<span class="muted">Đang chờ ${esc(p.name)}${NET.isOff(S.cur)?' (mất kết nối)':''}…</span>`;
+ else if(S.phase==='roll'){const opts=p.fast?(p.ftChar?[1,2,3]:[2]):(p.charity>0?[1,2]:[1]);
   b=opts.map(n=>`<button class="btn lg" onclick="${on(()=>rollDice(n))}">${ui('dice')} ${opts.length>1?`${n} xúc xắc`:`Tung ${n} xúc xắc`}</button>`).join('')}
  else if(S.phase==='end')b=`<button class="btn lg" onclick="${on(endTurn)}">Kết thúc lượt ${ui('arrow')}</button>`;
  else if(S.phase==='resolving'&&!MR)b=`<button class="btn lg" onclick="${on(finish)}">Tiếp tục</button>`;
@@ -1033,10 +1052,10 @@ function turnPanel(){const p=cur();const prof=PROFS.find(x=>x.id===p.prof);
  <ol class="steps">${['Tung xúc xắc','Xử lý ô','Kết thúc lượt'].map((s,i)=>`<li class="${i<st?'done':i===st?'on':''}">${i+1}. ${s}</li>`).join('')}</ol>
  ${notes.map(([i,t])=>`<div class="note">${ic(i,'ic')}<span>${esc(t)}</span></div>`).join('')}
  <div class="cta">${b}</div></div>`}
-function chips(){return `<div class="pchips">${S.players.map((q,i)=>`<button class="pchip ${i===S.sel?'on':''} ${q.out?'off':''}" onclick="${on(()=>{S.sel=i;render()})}">${pawnSVG(q.color,i+1)}<div><b>${esc(q.name)}</b><span>${q.won?'Chiến thắng':q.out?'Phá sản':q.fast?'Cao Tốc · '+fmt(q.cash):fmt(q.cash)}</span></div></button>`).join('')}</div>`}
+function chips(){return `<div class="pchips">${S.players.map((q,i)=>`<button class="pchip ${i===S.sel?'on':''} ${q.out?'off':''}" onclick="${on(()=>{S.sel=i;render()})}">${pawnSVG(q.color,i+1)}<div><b>${esc(q.name)}${NET.live()&&NET.seat===i?' (bạn)':''}</b><span>${q.won?'Chiến thắng':q.out?'Đã rời ván':NET.isOff(i)?'Mất kết nối':q.fast?'Cao Tốc · '+fmt(q.cash):fmt(q.cash)}</span></div></button>`).join('')}</div>`}
 function sec(key,title,right,body){return `<details class="sec" ${OPEN[key]?'open':''} ontoggle="OPEN['${key}']=this.open"><summary>${title}<em>${right}</em></summary>${body}</details>`}
 function statement(p){const i=S.players.indexOf(p);const prof=PROFS.find(x=>x.id===p.prof);
- const act=i===S.cur&&(S.phase==='roll'||S.phase==='end')&&!MR&&!p.out&&!p.fast;
+ const act=i===S.cur&&(!NET.live()||NET.seat===i)&&(S.phase==='roll'||S.phase==='end')&&!MR&&!p.out&&!p.fast;
  let h=`<div class="card"><h4>Báo cáo tài chính · ${esc(p.name)} · ${prof.name}</h4>`;
  if(p.fast)return h+fastStmt(p)+'</div>';
  const pas=passive(p),ex=totalExp(p),inc=income(p),cf=cashflow(p);const pct=ex>0?Math.max(0,Math.min(100,pas/ex*100)):100;
@@ -1082,18 +1101,19 @@ function fastStmt(p){const gain=p.fincome-p.fstart;const pct=Math.max(0,Math.min
  <div class="meter" style="margin-top:8px"><b style="font-size:13px">Cách thắng 2: mua giấc mơ</b><div class="bar"><i style="width:${Math.min(100,p.cash/dp*100)}%"></i></div><div class="lbls"><span>${esc(dq.n)}</span><span>${fmt(p.cash)} / ${fmt(dp)}</span></div></div>
  ${sec('inc','Doanh nghiệp trên Cao Tốc',mine.length+' doanh nghiệp',mine.length?`<table class="fin">${mine.map(q=>`<tr><td>${esc(q.n)}</td><td>+${fmt(q.cf)}</td></tr>`).join('')}</table>`:'<p class="muted">Chưa có.</p>')}`}
 function logPanel(){return `<div class="card log"><h4>Nhật ký ván đấu</h4>${S.log.slice(0,60).map(l=>`<div><span class="muted">L${l.t}</span> ${esc(l.m)}</div>`).join('')}</div>`}
-function mNewGame(){return `${head('alert','Bắt đầu ván mới?','info')}<p>Ván đang chơi sẽ bị xoá.</p><div class="btns"><button class="btn warn" onclick="${on(resetGame)}">Bỏ ván này, chơi lại</button><button class="btn ghost" onclick="${on(closeM)}">Huỷ</button></div>`}
+function mNewGame(){return `${head('alert','Bắt đầu ván mới?','info')}<p>${!NET.live()?'Ván đang chơi sẽ bị xoá.':NET.role==='host'?'Ván đang chơi sẽ bị bỏ, mọi người về lại phòng chờ.':'Bạn sẽ rời phòng online.'}</p><div class="btns"><button class="btn warn" onclick="${on(resetGame)}">${!NET.live()?'Bỏ ván này, chơi lại':NET.role==='host'?'Về phòng chờ':'Rời phòng'}</button><button class="btn ghost" onclick="${on(closeLM)}">Huỷ</button></div>`}
 
 /* ===================== MÀN HÌNH CHUẨN BỊ ===================== */
 function setupHTML(){const saved=loadSaved();
  const profRows=PROFS.map(P=>{const p=mkPlayer('',COLORS[0],P.id,DREAMS[0]);return `<tr><td>${ic(P.ic,'')}${P.name}</td><td>${fmt(P.salary)}</td><td>${fmt(totalExp(p))}</td><td class="pos">${fmt(cashflow(p))}</td><td>${fmt(P.save)}</td><td>${fmt(p.cash)}</td><td>${fmt(P.child)}</td></tr>`}).join('');
- return `<div class="setup"><div class="hero"><div><h1>Thoát Vòng Lương</h1><p>Trò chơi bàn cờ tài chính: dùng lương mua tài sản, xây thu nhập thụ động lớn hơn chi phí để thoát vòng chạy lương, rồi chạm tới giấc mơ. Chơi chung trên một máy, 1–6 người.</p></div><div class="pawns">${COLORS.map(c=>pawnSVG(c)).join('')}</div></div>
+ return `<div class="setup"><div class="hero"><div><h1>Thoát Vòng Lương</h1><p>Trò chơi bàn cờ tài chính: dùng lương mua tài sản, xây thu nhập thụ động lớn hơn chi phí để thoát vòng chạy lương, rồi chạm tới giấc mơ. Chơi chung trên một máy hoặc online, 1–6 người.</p></div><div class="pawns">${COLORS.map(c=>pawnSVG(c)).join('')}</div></div>
  ${saved&&saved.players?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span><b>Có ván đang chơi dở</b> · lượt ${saved.turn} · ${saved.players.map(p=>esc(p.name)).join(', ')}</span><button class="btn" onclick="${on(()=>{S=saved;if(!['roll','end','over'].includes(S.phase))S.phase='end';MR=null;boardBuilt=false;render()})}">Chơi tiếp</button></div>`:''}
- <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h4 style="margin:0">Người chơi</h4><label>Số người <select id="np" onchange="${on(()=>{SETUP_NAMES=range(SETUP_N).map(i=>$('#pn'+i).value);SETUP_N=+$('#np').value;render()})}">${[1,2,3,4,5,6].map(n=>`<option ${n===SETUP_N?'selected':''}>${n}</option>`).join('')}</select></label></div>
+ ${NET.card()}
+ <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h4 style="margin:0">Chơi chung một máy</h4><label>Số người <select id="np" onchange="${on(()=>{SETUP_NAMES=range(SETUP_N).map(i=>$('#pn'+i).value);SETUP_N=+$('#np').value;render()})}">${[1,2,3,4,5,6].map(n=>`<option ${n===SETUP_N?'selected':''}>${n}</option>`).join('')}</select></label></div>
  ${range(SETUP_N).map(i=>`<div class="prow">${pawnSVG(COLORS[i],i+1)}<input id="pn${i}" value="${esc(SETUP_NAMES[i]||'Người chơi '+(i+1))}" aria-label="Tên người chơi ${i+1}">
  <select id="pp${i}" aria-label="Nghề"><option value="rand">Rút nghề ngẫu nhiên (như luật gốc)</option>${PROFS.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
  <select id="pd${i}" aria-label="Giấc mơ"><option value="rand">Giấc mơ ngẫu nhiên</option>${DREAMS.map(d=>`<option value="${d}">${FT[d].n} (${fmt(FT[d].cost)})</option>`).join('')}</select></div>`).join('')}
- <div class="btns"><button class="btn" onclick="${on(startGame)}">${ui('dice')} Bắt đầu ván mới</button><button class="btn ghost" onclick="${on(()=>openModal(mRules))}">${ui('book')} Luật chơi</button></div></div>
+ <div class="btns"><button class="btn" onclick="${on(startGame)}">${ui('dice')} Bắt đầu ván mới</button><button class="btn ghost" onclick="${on(openRules)}">${ui('book')} Luật chơi</button></div></div>
  <div class="card"><h4>Các nghề nghiệp</h4><div class="tw"><table class="prof"><tr><th>Nghề</th><th>Lương</th><th>Tổng chi phí</th><th>Dòng tiền</th><th>Tiết kiệm</th><th>Tiền đầu ván</th><th>Mỗi con</th></tr>${profRows}</table></div>
  <p class="muted" style="font-size:12.5px;margin-bottom:0">Lương cao thường đi kèm chi phí và nợ cao. Nghề lương thấp có chi phí nhỏ nên dễ thoát Vòng Lương hơn bạn tưởng.</p></div></div>`}
 
@@ -1122,7 +1142,7 @@ function mRules(){return `${head('book','Luật chơi','info','Thoát Vòng Lư�
 <li><b>Truy thu thuế</b>, <b>Kiện tụng</b>: mất 1/2 tiền mặt. <b>Biến cố gia đình</b>: mất toàn bộ tiền mặt.</li>
 <li><b>Từ thiện</b>: góp 1 tỷ để tới hết ván, mỗi lượt được chọn 1, 2 hoặc 3 xúc xắc.</li></ul>
 <h3>Bàn cờ</h3><ul><li>Kéo xem: nút 2D/3D và nút xoay ở góc bàn cờ. Rê chuột (máy tính) hoặc chạm (điện thoại) vào một ô để xem chi tiết.</li></ul>
-</div><div class="btns"><button class="btn" onclick="${on(closeM)}">Đóng</button></div>`}
+</div><div class="btns"><button class="btn" onclick="${on(closeLM)}">Đóng</button></div>`}
 
 /* ===================== RENDER ===================== */
 function raceHTML(){const act=S.players.filter(p=>!p.out&&!p.won&&!p.fast);let lead=-1,best=0;
@@ -1136,19 +1156,28 @@ function raceHTML(){const act=S.players.filter(p=>!p.out&&!p.won&&!p.fast);let l
   return `<button class="rc ${cls} ${isLead?'lead':''} ${i===S.cur&&S.phase!=='over'?'now':''}" style="--pc:${p.color}" onclick="${on(()=>{S.sel=i;render()})}">${pawnSVG(p.color,i+1)}<div class="rb"><div class="nm"><span>${esc(p.name)}${isLead?'<em>Gần thoát nhất</em>':''}</span><b>${txt}</b></div><div class="bar"><i style="width:${pct}%"></i></div><small>${sub}</small></div></button>`}).join('')}
 function shellHTML(){return `<header class="top"><div class="brand">${LOGO}<div><b>Thoát Vòng Lương</b><span id="hdrSub"></span></div></div>
  <div class="race" id="race"></div>
- <div class="tbtns"><button class="btn ghost sm" id="muteBtn" onclick="toggleMute()">${SFX.muted?ui('mute')+'Bật tiếng':ui('sound')+'Âm thanh'}</button><button class="btn ghost sm" onclick="openRules()">${ui('book')} Luật chơi</button><button class="btn ghost sm" onclick="askNew()">${ui('reset')} Ván mới</button></div></header>
+ <div class="tbtns"><button class="btn ghost sm" id="muteBtn" onclick="toggleMute()">${SFX.muted?ui('mute')+'Bật tiếng':ui('sound')+'Âm thanh'}</button><button class="btn ghost sm" onclick="openRules()">${ui('book')} Luật chơi</button>${NET.live()?`<button class="btn ghost sm" onclick="NET.openRoom()">${ui('room')} Phòng</button>`:''}<button class="btn ghost sm" onclick="askNew()">${ui('reset')} Ván mới</button></div></header>
  <main class="game"><section class="boardcol"><div class="scene" id="scene"><div class="cam"><button class="btn sm" id="viewBtn" onclick="toggleView()"></button><button class="btn sm" onclick="rotateBoard(-1)" aria-label="Xoay trái">${ui('rotl')}</button><button class="btn sm" onclick="rotateBoard(1)" aria-label="Xoay phải">${ui('rotr')}</button></div><div class="board" id="board"></div></div>
  <div class="legend"><div class="card"><h4>Vòng trong · Vòng Lương</h4><div class="row2">${Object.values(RAT_INFO).map(r=>`<span><i style="background:${r.c}"></i>${r.l}</span>`).join('')}</div></div>
  <div class="card"><h4>Vòng ngoài · Đường Cao Tốc</h4><div class="row2">${['ngay','biz','dream','mh','thue','tt'].map(k=>`<span><i style="background:${FT_INFO[k].t2}"></i>${k==='thue'?'Rủi ro':FT_INFO[k].l}</span>`).join('')}</div></div></div></section>
  <aside id="side"></aside></main>`}
-function render(){ACTS=[];const app=$('#app');
- if(!S){app.innerHTML=setupHTML();boardBuilt=false}
+function render(){ACTS=[];REG='s';const app=$('#app');
+ if(!S){app.innerHTML=NET.screen?NET.html():setupHTML();boardBuilt=false;NET.bar()}
  else{if(!boardBuilt||!$('#board')){app.innerHTML=shellHTML();buildBoard();boardBuilt=true}
-  $('#side').innerHTML=sideHTML();$('#race').innerHTML=raceHTML();{const rk=$('#race'),now=rk.querySelector('.rc.now');if(now&&rk.scrollWidth>rk.clientWidth)rk.scrollLeft=now.offsetLeft-rk.offsetLeft-6}$('#hdrSub').textContent=`Lượt ${S.turn} · ${S.players.filter(p=>!p.out).length} người còn chơi`;updateBoard()}
- if(MR){const box=$('#modalBox');box.innerHTML=MR();$('#modal').classList.remove('hidden');lockScroll(true);
-  if(S&&S.phase!=='over'&&!MR.noWallet){const h=box.querySelector('.mhead');if(h)h.insertAdjacentHTML('afterend',walletHTML(cur()))}
-  box.querySelectorAll('input.qty').forEach(qtyCalc)}
- else{$('#modal').classList.add('hidden');lockScroll(false)}
+  $('#side').innerHTML=sideHTML();$('#race').innerHTML=raceHTML();{const rk=$('#race'),now=rk.querySelector('.rc.now');if(now&&rk.scrollWidth>rk.clientWidth)rk.scrollLeft=now.offsetLeft-rk.offsetLeft-6}$('#hdrSub').textContent=`Lượt ${S.turn} · ${NET.live()?'phòng '+NET.code:S.players.filter(p=>!p.out).length+' người còn chơi'}`;updateBoard()}
+ const fn=LM||MR;let show=false;MACTS=[];ASEAT=[];
+ const box=$('#modalBox');
+ if(MR&&LM&&NET.role==='host'){REG='m';box.innerHTML=MR();REG='s';NET.raw(box)} /* vẫn giữ hộp thẻ cho khách khi chủ phòng xem luật */
+ if(fn){const keep={},t0=(box.querySelector('.mhead h2')||{}).textContent;box.querySelectorAll('input[id]').forEach(e=>{if(e.value!==e.defaultValue)keep[e.id]=e.value});
+  if(!LM)REG='m';box.innerHTML=fn();REG='s';
+  if(S&&S.phase!=='over'&&!fn.noWallet&&!LM&&NET.role!=='client'){const h=box.querySelector('.mhead');if(h)h.insertAdjacentHTML('afterend',walletHTML(cur()))}
+  if(!LM)NET.raw(box);
+  if((box.querySelector('.mhead h2')||{}).textContent===t0)Object.keys(keep).forEach(k=>{const e=box.querySelector('#'+k);if(e)e.value=keep[k]});
+  box.querySelectorAll('input.qty').forEach(qtyCalc);
+  show=NET.live()?NET.gate(box):true}
+ else NET.bar();
+ $('#modal').classList.toggle('hidden',!show);lockScroll(show);
+ NET.sync();
  if(S)save()}
 try{if(innerWidth<640&&!localStorage.getItem('tvl-view'))VIEW.mode='2d'}catch(e){}
 render();
