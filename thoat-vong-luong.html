@@ -262,6 +262,9 @@ table.prof th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform
 table.prof th:first-child,table.prof td:first-child{text-align:left}
 table.prof td:first-child{display:flex;align-items:center;gap:8px;font-weight:700}
 table.prof td svg{width:26px;height:26px}
+.impact{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.impact>div{background:var(--panel2);border-radius:8px;padding:4px 8px}
+.impact span{display:block;font-size:10.5px;color:var(--muted);line-height:1.2}.impact b{font-size:13px;white-space:nowrap}
+.row>span:first-child{min-width:0}
 /* ===== CHƠI ONLINE ===== */
 .netform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.netform label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700}
 .netsetup{max-width:720px}.neterr{background:color-mix(in srgb,var(--neg) 14%,var(--panel2));color:var(--neg);font-weight:700;border-radius:10px;padding:9px 11px;margin:0 0 10px}
@@ -739,7 +742,7 @@ function mBankrupt(p){const cf=cashflow(p);const opts=bankOptions(p);const ok=cf
  <p>Dòng tiền âm và không đủ tiền mặt trả ngày lương. Làm theo luật:</p>
  <ol class="bk"><li><b>Bán tài sản cho ngân hàng</b> với giá 1/2 tiền trả trước (ngân hàng nhận luôn khoản thế chấp).</li><li><b>Dùng tiền đó trả bớt nợ</b> cho tới khi dòng tiền hằng tháng dương.</li><li>Sau đó <b>mất 3 lượt</b>.</li><li>Nếu đã bán hết mà dòng tiền vẫn âm: ngân hàng xoá <b>1/2 nợ xe, thẻ tín dụng, mua sắm trả góp</b> (cùng 1/2 khoản trả hằng tháng). Nợ nhà và học phí giữ nguyên. Vẫn âm thì rời cuộc chơi.</li></ol>
  <div class="facts"><div><span>Tiền mặt</span><b>${fmt(p.cash)}</b></div><div><span>Dòng tiền mỗi tháng</span><b class="${ok?'pos':'neg'}">${fmt(cf)}</b></div></div>
- ${opts.length?`<div class="box"><h4>1. Bán cho ngân hàng</h4>${opts.map(o=>`<div class="row"><span>${esc(o.l)}<br><small class="muted">dòng tiền ${fmt(o.cf)}/tháng</small></span><button class="btn sm ghost" onclick="${on(()=>{o.f();p.cash+=o.v;log(`${p.name} bán ${o.l} cho ngân hàng, nhận ${fmt(o.v)}`);render()})}">Bán, nhận ${fmt(o.v)}</button></div>`).join('')}</div>`:''}
+ ${opts.length?`<div class="box"><h4>1. Bán cho ngân hàng</h4>${opts.map(o=>`<div class="row"><span>${esc(o.l)}<br>${sellImpact(p,o.cf)}</span><button class="btn sm ghost" onclick="${on(()=>{o.f();p.cash+=o.v;log(`${p.name} bán ${o.l} cho ngân hàng, nhận ${fmt(o.v)}`);render()})}">Bán, nhận ${fmt(o.v)}</button></div>`).join('')}</div>`:''}
  <div class="box"><h4>2. Trả bớt nợ</h4>${p.debts.map(d=>`<div class="row"><span>${esc(d.name)}: ${fmt(d.bal)}<br><small class="muted">giảm chi phí ${fmt(d.pay)}/tháng</small></span><button class="btn sm ghost" ${p.cash<d.bal?'disabled':''} onclick="${on(()=>payoff(p,d))}">Trả hết</button></div>`).join('')}
  ${p.loan?`<div class="row"><span>Vay ngân hàng: ${fmt(p.loan)}<br><small class="muted">mỗi 10 tr trả bớt giảm 1 tr/tháng</small></span><button class="btn sm ghost" ${p.cash<LOAN_UNIT?'disabled':''} onclick="${on(()=>{const a=Math.min(p.loan,Math.floor(p.cash/LOAN_UNIT)*LOAN_UNIT);repay(p,a)})}">Trả ${fmt(Math.min(p.loan,Math.floor(p.cash/LOAN_UNIT)*LOAN_UNIT))}</button></div>`:''}
  ${!p.debts.length&&!p.loan?'<p class="muted">Không còn khoản nợ nào.</p>':''}</div>
@@ -799,7 +802,7 @@ function mStock(c,kind){const p=cur();const st=STOCKS[c.sym];const own=p.stocks[
   <div class="btns"><button class="btn" id="qbb" onclick="${on(()=>buyStock(p,c,iv('qb')))}">Mua</button><button class="btn warn" id="qbl" onclick="${on(()=>buyQtyLoan(p,iv('qb')*c.price,()=>buyStock(p,c,iv('qb'))))}">Vay thêm rồi mua</button></div>
   <small class="muted">Đang có ${own} cổ phiếu ${c.sym}</small></div>
  <div class="box"><h4>Bán ở giá ${fmt(c.price)} (ai đang giữ ${c.sym} đều được bán)</h4>
- ${holders.length?holders.map(({q,i})=>{const h=q.stocks[c.sym];return `<div class="row" data-owner="${i}"><span>${dot(q)} ${esc(q.name)}: ${h.qty} cp, giá vốn TB ${fmt(Math.round(h.cost/h.qty))}</span><span><input id="qs${i}" type="number" min="1" value="${h.qty}" style="width:80px"> <button class="btn sm ghost" onclick="${ons(i,()=>sellStock(q,c,iv('qs'+i)))}">Bán</button></span></div>`}).join(''):'<p class="muted">Chưa ai nắm giữ cổ phiếu này.</p>'}
+ ${holders.length?holders.map(({q,i})=>{const h=q.stocks[c.sym];return `<div class="row" data-owner="${i}"><span>${dot(q)} ${esc(q.name)}: ${h.qty} cp, giá vốn TB ${fmt(Math.round(h.cost/h.qty))}${st.div?`<br><small class="neg">Mỗi chứng chỉ bán đi mất ${fmt(st.div)}/tháng thu nhập thụ động. Nếu bán hết:</small>${sellImpact(q,h.qty*st.div)}`:'<br><small class="muted">Bán không làm đổi thu nhập thụ động.</small>'}</span><span><input id="qs${i}" type="number" min="1" value="${h.qty}" style="width:80px"> <button class="btn sm ghost" onclick="${ons(i,()=>sellStock(q,c,iv('qs'+i)))}">Bán</button></span></div>`}).join(''):'<p class="muted">Chưa ai nắm giữ cổ phiếu này.</p>'}
  </div><div class="btns"><button class="btn" onclick="${on(finish)}">${doneLabel(holders.map(o=>o.i))}</button></div>`}
 function doneLabel(seats){const w=NET.live()?[...new Set(seats)].filter(i=>i!==S.cur&&!NET.isOff(i)):[];return w.length?`Xong, không chờ ${w.map(i=>esc(S.players[i].name)).join(', ')} bán nữa`:'Xong'}
 function stockInfo(c,st){const fixed=st.hi===st.lo;const pos=fixed?50:Math.max(0,Math.min(100,(c.price-st.lo)/(st.hi-st.lo)*100));
@@ -858,6 +861,11 @@ function transferDeal(p,c,idx){const q=S.players[idx];SFX.sell();const fee=NET.l
  if(q.cash<total){const ln=Math.ceil((total-q.cash)/LOAN_UNIT)*LOAN_UNIT;if(!borrow(q,ln))return}
  q.cash-=fee;p.cash+=fee;buyAsset(q,c);if(fee)log(`${q.name} trả ${p.name} ${fmt(fee)} để mua lại thẻ`);finish()}
 
+/* bán tài sản mang về cf mỗi tháng thì thu nhập thụ động và tiến độ thoát đổi ra sao */
+function sellImpact(q,cf){const a=passive(q),b=a-cf,ex=totalExp(q),pc=v=>ex>0?Math.max(0,Math.round(v/ex*100)):100;
+ const m=v=>(v>0?'+':'')+fmt(v);
+ return `<div class="impact"><div><span>${cf>0?'Mất thu nhập thụ động':cf<0?'Hết khoản lỗ hằng tháng':'Thu nhập thụ động'}</span><b class="${cf>0?'neg':cf<0?'pos':''}">${cf?m(-cf)+'/tháng':'không đổi'}</b></div>
+ ${cf?`<div><span>Thu nhập thụ động</span><b>${fmt(a)} → ${fmt(b)}</b></div><div><span>Tiến độ thoát</span><b>${pc(a)}% → ${pc(b)}%</b></div>`:''}</div>${a>ex&&b<=ex?'<small class="neg"><b>Bán xong sẽ không còn đủ điều kiện thoát Vòng Lương.</b></small>':''}`}
 const offerFor=(c,a)=>c.unit?c.unit*a.units:c.price?c.price:Math.round(a.price*c.mult);
 function applyBoost(c){const lines=[];S.players.forEach(q=>{if(q.out||q.fast)return;q.props.forEach(a=>{if(c.types.includes(a.type)){const inc=c.unit?c.unit*a.units:c.amt;a.cf+=inc;lines.push(`${q.name}: ${a.n} +${fmt(inc)}/tháng`)}})});lines.forEach(l=>log(l));return lines}
 function sellProp(q,a,offer){const net=offer-a.mort;q.props=q.props.filter(x=>x.id!==a.id);q.cash+=net;SFX.sell();
@@ -865,7 +873,7 @@ function sellProp(q,a,offer){const net=offer-a.mort;q.props=q.props.filter(x=>x.
 function sellGold(q,n,price){const g=q.gold;n=Math.min(Math.floor(n||0),g.qty);if(n<=0)return;const basis=Math.round(g.cost*n/g.qty);g.cost-=basis;g.qty-=n;q.cash+=n*price;SFX.sell();if(!g.qty)g.cost=0;log(`${q.name} bán ${n} chỉ vàng giá ${fmt(price)}: nhận ${fmt(n*price)}`);render()}
 function mMarket(c,lines){const p=cur();let body='';let sellers=[];
  if(c.t==='sell'){const rows=[];S.players.forEach(q=>{if(q.out||q.fast)return;q.props.forEach(a=>{if(c.types.includes(a.type))rows.push({q,a,offer:offerFor(c,a)})})});sellers=rows.map(o=>S.players.indexOf(o.q));
-  body=rows.length?`<div class="box"><h4>Ai có tài sản này đều được bán</h4>${rows.map(({q,a,offer})=>{const net=offer-a.mort;return `<div class="row"><span>${dot(q)} <b>${esc(q.name)}</b>: ${esc(a.n)}<br><small class="muted">Giá ${fmt(offer)} − nợ ${fmt(a.mort)} = nhận ${fmt(net)} (vốn đã bỏ ${fmt(a.down)})</small></span>${net>=0?`<button class="btn sm" onclick="${ons(S.players.indexOf(q),()=>sellProp(q,a,offer))}">Bán</button>`:'<small class="neg">Giá thấp hơn nợ</small>'}</div>`}).join('')}</div>`:'<p class="muted">Hiện không ai sở hữu loại tài sản này.</p>'}
+  body=rows.length?`<div class="box"><h4>Ai có tài sản này đều được bán</h4>${rows.map(({q,a,offer})=>{const net=offer-a.mort;return `<div class="row"><span>${dot(q)} <b>${esc(q.name)}</b>: ${esc(a.n)}<br><small class="muted">Giá ${fmt(offer)} − nợ ${fmt(a.mort)} = nhận <b class="pos">${fmt(net)}</b> · ${net-a.down>=0?'lãi':'lỗ'} ${fmt(Math.abs(net-a.down))} so với vốn ${fmt(a.down)}</small>${net>=0?sellImpact(q,a.cf):''}</span>${net>=0?`<button class="btn sm" onclick="${ons(S.players.indexOf(q),()=>sellProp(q,a,offer))}">Bán</button>`:'<small class="neg">Giá thấp hơn nợ</small>'}</div>`}).join('')}</div>`:'<p class="muted">Hiện không ai sở hữu loại tài sản này.</p>'}
  else if(c.t==='goldsell'){const hs=S.players.map((q,i)=>({q,i})).filter(o=>!o.q.out&&!o.q.fast&&o.q.gold.qty>0);sellers=hs.map(o=>o.i);
   body=hs.length?`<div class="box">${hs.map(({q,i})=>`<div class="row"><span>${dot(q)} ${esc(q.name)}: ${q.gold.qty} chỉ (giá vốn TB ${fmt(Math.round(q.gold.cost/q.gold.qty))})</span><span><input id="gs${i}" type="number" min="1" value="${q.gold.qty}" style="width:70px"> <button class="btn sm" onclick="${ons(i,()=>sellGold(q,iv('gs'+i),c.price))}">Bán</button></span></div>`).join('')}</div>`:'<p class="muted">Hiện không ai có vàng.</p>'}
  else if(c.t==='damage'||c.t==='taxbiz'){const has=c.t==='damage'?p.props.some(a=>a.k==='re'):p.props.some(a=>a.k==='biz');
