@@ -85,7 +85,7 @@ function line(keyP,cid,nonce,out,inn,tx){const h={};let sq=0,last=0,lastB=0,qo=P
 const R=window.TVLRelay={gunzip};
 /* chủ phòng: nghe trên cả ba máy chủ */
 R.host=(code,keyHex,cb)=>{let links=[],stop=false;const lines=new Map(),keyP=importKey(keyHex),epoch=hex(rnd(8)),cast=[];keyP.catch(()=>{});
- base(code).then(bs=>{if(stop)return;links=URLS.map((u,bi)=>mqtt(u,[bs+'/h'],()=>cb.up(),(txt,m)=>{let o;try{o=JSON.parse(txt)}catch(e){return}
+ base(code).then(bs=>{if(stop)return;links=URLS.map((u,bi)=>mqtt(u,[bs+'/h'],m=>{cb.up();/* chủ phòng vừa mở lại: khách cũ nối lại ngay */m.pub(bs+'/b',JSON.stringify({k:'e',e:epoch}))},(txt,m)=>{let o;try{o=JSON.parse(txt)}catch(e){return}
   if(!o||typeof o.i!=='string'||!/^[a-f0-9]{16}$/.test(o.i))return;const id=bi+o.i;let c=lines.get(id);const tx=x=>m.pub(bs+'/c/'+o.i,JSON.stringify(x));
   if(o.k==='syn'){if(!c){if(lines.size>=40)return;c=line(keyP,o.i,hex(rnd(16)),'h','c',tx);lines.set(id,c);
     if(o.v>=2)c.cast=cast[bi]||(cast[bi]=(()=>{let n=0,qb=Promise.resolve();return x=>{const k=++n;qb=qb.then(async()=>m.pub(bs+'/b',JSON.stringify({k:'b',b:await seal(await keyP,'b|'+epoch,{n:k,o:x})}))).catch(()=>{})}})());c.on('close',()=>lines.delete(id));
@@ -96,7 +96,7 @@ R.host=(code,keyHex,cb)=>{let links=[],stop=false;const lines=new Map(),keyP=imp
 /* khách: gọi trên cả ba, máy chủ nào có chủ phòng trả lời trước thì dùng */
 R.join=(code,keyHex,cb)=>{let links=[],done=false,stop=false,c=null;const keyP=importKey(keyHex);keyP.catch(()=>{});const cid=hex(rnd(8));const syn=[];
  base(code).then(bs=>{if(stop)return;links=URLS.map(u=>{const l=mqtt(u,[bs+'/c/'+cid,bs+'/b'],m=>{cb.up();const go=()=>{if(!done&&!stop)m.pub(bs+'/h',JSON.stringify({i:cid,k:'syn',v:2}))};go();syn.push(setInterval(go,2500))},
-  (txt,m)=>{let o;try{o=JSON.parse(txt)}catch(e){return}if(stop||!o)return;if(o.k==='b'){if(c&&m===c.via&&typeof o.b==='string')c.recvAll(o.b);return}if(o.i!==cid)return;
+  (txt,m)=>{let o;try{o=JSON.parse(txt)}catch(e){return}if(stop||!o)return;if(o.k==='e'){if(c&&m===c.via&&c.epoch&&typeof o.e==='string'&&o.e!==c.epoch)c.end();return}if(o.k==='b'){if(c&&m===c.via&&typeof o.b==='string')c.recvAll(o.b);return}if(o.i!==cid)return;
    if(o.k==='ack'&&!done&&/^[a-f0-9]{32}$/.test(o.n||'')){done=true;syn.forEach(clearInterval);
     c=line(keyP,cid,o.n,'c','h',x=>m.pub(bs+'/h',JSON.stringify(x)));c.via=m;c.epoch=/^[a-f0-9]{16}$/.test(o.e||'')?o.e:'';m.down=()=>c.end();links.forEach(x=>{if(x!==m)x.close()});cb.conn(c)}
    else if(o.k==='d'&&c&&typeof o.b==='string')c.recv(o.b)

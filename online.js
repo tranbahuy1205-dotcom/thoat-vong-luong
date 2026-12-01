@@ -323,5 +323,7 @@ N.mRoom=()=>{const host=N.role==='host';
  <div class="btns"><button class="btn" onclick="closeLM()">Đóng</button><button class="btn ghost" onclick="NET.copy()" id="nl_copy">Chép link mời</button><button class="btn warn" onclick="NET.leave()">${host?'Đóng phòng':'Rời phòng'}</button></div>`};
 N.openRoom=()=>{LM=N.mRoom;render()};
 const q=new URLSearchParams(location.search).get('phong');
-if(q&&/^[A-Za-z0-9]{6}$/.test(q)){N.form.code=q.toUpperCase();N.screen='join'}
+if(q&&/^[A-Za-z0-9]{6}$/.test(q)){N.form.code=q.toUpperCase();const s=load(SEAT_KEY),h=load(ROOM_KEY);
+ /* mở lại link mời của phòng đang chơi: tự vào lại; chủ phòng thì về màn đầu để mở lại phòng */
+ if(h&&h.code===N.form.code){}else{N.screen='join';if(s&&s.code===N.form.code&&/^[a-f0-9]{64}$/.test(s.k||''))document.addEventListener('DOMContentLoaded',()=>N.rejoin())}}
 })();
