@@ -14,7 +14,7 @@ const str=s=>{const b=te.encode(s);return cat(Uint8Array.of(b.length>>8,b.length
 function frame(h,body){const l=[];let n=body.length;do{let d=n%128;n=Math.floor(n/128);if(n)d|=128;l.push(d)}while(n);return cat(Uint8Array.of(h,...l),body)}
 
 /* ---------- MQTT 3.1.1 tối giản, QoS 0 ---------- */
-function mqtt(url,topic,onUp,onMsg,again){
+function mqtt(url,topics,onUp,onMsg,again){
  let ws=null,buf=new Uint8Array(0),up=false,dead=false,ping=0,timer=0;const me={up:()=>up,down:null};
  function fin(){clearInterval(ping);const was=up;up=false;buf=new Uint8Array(0);if(was&&me.down)me.down();if(!dead&&again)timer=setTimeout(open,2500)}
  function open(){if(dead)return;let s;try{s=ws=new WebSocket(url,'mqtt')}catch(e){return fin()}s.binaryType='arraybuffer';
@@ -23,11 +23,16 @@ function mqtt(url,topic,onUp,onMsg,again){
   s.onmessage=e=>{if(s!==ws)return;buf=cat(buf,new Uint8Array(e.data));
    for(;;){if(buf.length<2)return;let n=0,m=1,p=1,b;do{if(p>=buf.length)return;b=buf[p++];n+=(b&127)*m;m*=128;if(p>5)return s.close()}while(b&128);
     if(buf.length<p+n)return;const t=buf[0]>>4,q=(buf[0]>>1)&3,d=buf.slice(p,p+n);buf=buf.slice(p+n);
-    if(t===2){if(d[1]!==0)return s.close();s.send(frame(0x82,cat(Uint8Array.of(0,1),str(topic),Uint8Array.of(0))))}
+    if(t===2){if(d[1]!==0)return s.close();s.send(frame(0x82,cat(Uint8Array.of(0,1),...topics.map(t=>cat(str(t),Uint8Array.of(0))))))}
     else if(t===9){if(d[2]>2)return s.close();up=true;clearInterval(ping);ping=setInterval(()=>{try{s.send(Uint8Array.of(0xC0,0))}catch(x){}},25000);onUp(me)}
     else if(t===3){const l=d[0]<<8|d[1],body=d.subarray(2+l+(q?2:0));if(body.length<900000)onMsg(td.decode(body),me)}}}}
- me.pub=(tp,s)=>{try{if(up&&ws.readyState===1)ws.send(frame(0x30,cat(str(tp),te.encode(s))))}catch(e){}};
- me.close=()=>{dead=true;clearTimeout(timer);clearInterval(ping);try{ws&&ws.close()}catch(e){}};
+ /* máy chủ công cộng bỏ bớt tin khi gửi quá khoảng 10 tin mỗi giây: gửi có nhịp */
+ let q=[],tk=5,tkAt=Date.now(),pt=0;
+ const pump=()=>{const now=Date.now();tk=Math.min(5,tk+(now-tkAt)/110);tkAt=now;
+  while(q.length&&tk>=1){tk--;const[tp,s]=q.shift();try{if(up&&ws.readyState===1)ws.send(frame(0x30,cat(str(tp),te.encode(s))))}catch(e){}}
+  if(q.length&&!pt)pt=setTimeout(()=>{pt=0;pump()},60)};
+ me.pub=(tp,s)=>{if(!up)return;q.push([tp,s]);if(q.length>80)q.splice(0,q.length-80);pump()};
+ me.close=()=>{dead=true;clearTimeout(timer);clearTimeout(pt);clearInterval(ping);try{ws&&ws.close()}catch(e){}};
  open();return me}
 
 /* ---------- giải nén gzip bằng JS: iPhone iOS 16.0–16.3 không có DecompressionStream ---------- */
@@ -64,32 +69,36 @@ async function unseal(key,aad,s){const u=unb64(s);let p=new Uint8Array(await cry
 async function base(code){return 'tvlg/'+hex(new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode('tvl:'+code)))).slice(0,24)}
 
 /* một "đường dây" có cùng cách dùng với kết nối PeerJS */
-function line(keyP,cid,nonce,out,inn,tx){const h={};let sq=0,last=0,qo=Promise.resolve(),qi=Promise.resolve();
+function line(keyP,cid,nonce,out,inn,tx){const h={};let sq=0,last=0,lastB=0,qo=Promise.resolve(),qi=Promise.resolve();
  const c={open:true,relay:true,nonce,meta:null,ok:false,bad:null,
   on(e,f){(h[e]=h[e]||[]).push(f)},emit(e,v){(h[e]||[]).forEach(f=>f(v))},
   send(o){if(!c.open)return;const n=++sq;qo=qo.then(async()=>tx({i:cid,k:'d',b:await seal(await keyP,out+'|'+cid+'|'+nonce,{n,o})})).catch(()=>{})},
   recv(b){qi=qi.then(async()=>{if(!c.open)return;let m;try{m=await unseal(await keyP,inn+'|'+cid+'|'+nonce,b)}catch(e){if(!c.ok&&c.bad)c.bad();return}
-   if(!(m.n>last))return;last=m.n;c.ok=true;if(m.o&&m.o.__bye)c.end();else c.emit('data',m.o)}).catch(()=>{})},
+   if(!(m.n>last))return;if(last&&m.n>last+1)c.emit('gap');last=m.n;c.ok=true;if(m.o&&m.o.__bye)c.end();else c.emit('data',m.o)}).catch(()=>{})},
+  /* tin phát chung cho mọi khách cùng máy chủ trung chuyển */
+  recvAll(b){qi=qi.then(async()=>{if(!c.open||!c.epoch)return;let m;try{m=await unseal(await keyP,'b|'+c.epoch,b)}catch(e){return}
+   if(!(m.n>lastB))return;if(lastB&&m.n>lastB+1)c.emit('gap');lastB=m.n;c.emit('data',m.o)}).catch(()=>{})},
   end(){if(!c.open)return;c.open=false;c.emit('close')},
   close(){if(!c.open)return;c.send({__bye:1});c.end()}};
  return c}
 
 const R=window.TVLRelay={gunzip};
 /* chủ phòng: nghe trên cả ba máy chủ */
-R.host=(code,keyHex,cb)=>{let links=[],stop=false;const lines=new Map(),keyP=importKey(keyHex);keyP.catch(()=>{});
- base(code).then(bs=>{if(stop)return;links=URLS.map((u,bi)=>mqtt(u,bs+'/h',()=>cb.up(),(txt,m)=>{let o;try{o=JSON.parse(txt)}catch(e){return}
+R.host=(code,keyHex,cb)=>{let links=[],stop=false;const lines=new Map(),keyP=importKey(keyHex),epoch=hex(rnd(8)),cast=[];keyP.catch(()=>{});
+ base(code).then(bs=>{if(stop)return;links=URLS.map((u,bi)=>mqtt(u,[bs+'/h'],()=>cb.up(),(txt,m)=>{let o;try{o=JSON.parse(txt)}catch(e){return}
   if(!o||typeof o.i!=='string'||!/^[a-f0-9]{16}$/.test(o.i))return;const id=bi+o.i;let c=lines.get(id);const tx=x=>m.pub(bs+'/c/'+o.i,JSON.stringify(x));
-  if(o.k==='syn'){if(!c){if(lines.size>=40)return;c=line(keyP,o.i,hex(rnd(16)),'h','c',tx);lines.set(id,c);c.on('close',()=>lines.delete(id));
+  if(o.k==='syn'){if(!c){if(lines.size>=40)return;c=line(keyP,o.i,hex(rnd(16)),'h','c',tx);lines.set(id,c);
+    if(o.v>=2)c.cast=cast[bi]||(cast[bi]=(()=>{let n=0,qb=Promise.resolve();return x=>{const k=++n;qb=qb.then(async()=>m.pub(bs+'/b',JSON.stringify({k:'b',b:await seal(await keyP,'b|'+epoch,{n:k,o:x})}))).catch(()=>{})}})());c.on('close',()=>lines.delete(id));
     c.bad=()=>{const why=cb.bad(c);tx({i:o.i,k:'no',why});lines.delete(id);c.open=false;c.emit('close')};cb.conn(c)}
-   tx({i:o.i,k:'ack',n:c.nonce})}
+   tx({i:o.i,k:'ack',n:c.nonce,e:epoch})}
   else if(o.k==='d'&&c&&typeof o.b==='string')c.recv(o.b)},true))});
  return{close(){stop=true;setTimeout(()=>links.forEach(l=>l.close()),700)}}};
 /* khách: gọi trên cả ba, máy chủ nào có chủ phòng trả lời trước thì dùng */
 R.join=(code,keyHex,cb)=>{let links=[],done=false,stop=false,c=null;const keyP=importKey(keyHex);keyP.catch(()=>{});const cid=hex(rnd(8));const syn=[];
- base(code).then(bs=>{if(stop)return;links=URLS.map(u=>{const l=mqtt(u,bs+'/c/'+cid,m=>{cb.up();const go=()=>{if(!done&&!stop)m.pub(bs+'/h',JSON.stringify({i:cid,k:'syn'}))};go();syn.push(setInterval(go,2500))},
-  (txt,m)=>{let o;try{o=JSON.parse(txt)}catch(e){return}if(stop||!o||o.i!==cid)return;
+ base(code).then(bs=>{if(stop)return;links=URLS.map(u=>{const l=mqtt(u,[bs+'/c/'+cid,bs+'/b'],m=>{cb.up();const go=()=>{if(!done&&!stop)m.pub(bs+'/h',JSON.stringify({i:cid,k:'syn',v:2}))};go();syn.push(setInterval(go,2500))},
+  (txt,m)=>{let o;try{o=JSON.parse(txt)}catch(e){return}if(stop||!o)return;if(o.k==='b'){if(c&&m===c.via&&typeof o.b==='string')c.recvAll(o.b);return}if(o.i!==cid)return;
    if(o.k==='ack'&&!done&&/^[a-f0-9]{32}$/.test(o.n||'')){done=true;syn.forEach(clearInterval);
-    c=line(keyP,cid,o.n,'c','h',x=>m.pub(bs+'/h',JSON.stringify(x)));m.down=()=>c.end();links.forEach(x=>{if(x!==m)x.close()});cb.conn(c)}
+    c=line(keyP,cid,o.n,'c','h',x=>m.pub(bs+'/h',JSON.stringify(x)));c.via=m;c.epoch=/^[a-f0-9]{16}$/.test(o.e||'')?o.e:'';m.down=()=>c.end();links.forEach(x=>{if(x!==m)x.close()});cb.conn(c)}
    else if(o.k==='d'&&c&&typeof o.b==='string')c.recv(o.b)
    else if(o.k==='no'&&done&&!(c&&c.ok))cb.no(String(o.why||''))},false);return l})});
  return{close(){stop=true;syn.forEach(clearInterval);if(c)c.close();setTimeout(()=>links.forEach(l=>l.close()),500)}}};
