@@ -109,7 +109,10 @@ async function hostJoin(c,m){const now=Date.now();failLog=failLog.filter(t=>now-
  const s=N.seats[i];s.on=true;s.tok=s.tok||hex(bytes(16));c.meta.seat=i;c.meta.fails=0;c.meta.v=m.v|0;
  send(c,{t:'welcome',seat:i,tok:s.tok,code:N.code,v:VER});persist();lobbyOut();if(N.phase==='game')sendState(c);draw()}
 function may(seat,n){const s=ASEAT[n];return s==null?seat===S.cur:seat===s}
-function hostCmd(seat,m){if(seat!==S.cur||animating||S.phase==='over')return;const p=cur();
+function hostCmd(seat,m){
+ /* từ chối mua: người được chào bấm, không cần tới lượt; chỉ nhận nếu đúng giá đang chào */
+ if(m.c==='nope'){if(!animating&&S.phase!=='over'&&S.offer!=null&&m.f===S.offer)declineDeal(seat);return}
+ if(seat!==S.cur||animating||S.phase==='over')return;const p=cur();
  if(m.c==='roll'){if(S.phase!=='roll'||MR)return;const o=p.fast?(p.ftChar?[1,2,3]:[2]):(p.charity>0?[1,2]:[1]);if(o.includes(m.n))rollDice(m.n)}
  else if(m.c==='end'){if(!MR)endTurn()}
  else if(m.c==='finish'){if(S.phase==='resolving'&&!MR)finish()}
@@ -232,7 +235,7 @@ const TAGS=new Set('div span b i em small p h2 h3 h4 ol ul li table tr td th but
 function purify(html){const doc=new DOMParser().parseFromString('<body>'+html,'text/html');
  [...doc.body.querySelectorAll('*')].forEach(e=>{if(!TAGS.has(e.tagName.toLowerCase())){e.remove();return}
   [...e.attributes].forEach(a=>{const k=a.name.toLowerCase(),v=a.value;
-   if(k==='onclick'){if(!/^(MA\(\d+\)|setQty\('[a-z0-9]+',\d+\))$/.test(v))e.removeAttribute(a.name)}
+   if(k==='onclick'){if(!/^(MA\(\d+\)|nopeDeal\(\d+\)|setQty\('[a-z0-9]+',\d+\))$/.test(v))e.removeAttribute(a.name)}
    else if(k==='oninput'){if(v!=='qtyCalc(this)')e.removeAttribute(a.name)}
    else if(k.startsWith('on')||k==='href'||k==='src'||k==='xlink:href'||k==='formaction'||(k==='style'&&/url\(|expression|@import/i.test(v)))e.removeAttribute(a.name)})});
  return doc.body.innerHTML}
@@ -242,7 +245,8 @@ N.cmd=(c,o)=>{if(N.role!=='client'||!N.live())return false;if(N.lost)toast('Đan
 N.act=n=>{const i={};document.querySelectorAll('#modalBox input[id]').forEach(e=>{i[e.id]=e.value});
  if(N.lost)toast('Đang mất kết nối với chủ phòng.');else fire({t:'act',rid:N.modal?N.modal.rid:-1,n,inputs:i})};
 /* khoá nút không thuộc về mình; trả về số nút mình được bấm */
-N.perm=box=>{let n=0;box.querySelectorAll('button[onclick^="MA("]').forEach(b=>{const s=b.getAttribute('data-seat');
+N.perm=box=>{let n=0;box.querySelectorAll('button[onclick^="nopeDeal("]').forEach(b=>{if(+b.getAttribute('onclick').slice(9,-1)===N.seat)n++;else{b.disabled=true;b.classList.add('nope')}});
+ box.querySelectorAll('button[onclick^="MA("]').forEach(b=>{const s=b.getAttribute('data-seat');
   if(s==null?N.seat===S.cur:+s===N.seat)n++;else{b.disabled=true;b.classList.add('nope')}});
  if(N.seat!==S.cur)box.querySelectorAll('.qbtns button,input.qty,#tfee').forEach(e=>{e.disabled=true});
  return n};

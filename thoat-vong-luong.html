@@ -275,6 +275,7 @@ table.prof td svg{width:26px;height:26px}
 .impact{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.impact>div{background:var(--panel2);border-radius:8px;padding:4px 8px}
 .impact span{display:block;font-size:10.5px;color:var(--muted);line-height:1.2}.impact b{font-size:13px;white-space:nowrap}
 .row>span:first-child{min-width:0}
+.ans{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.nope-tag{font-weight:800;font-size:12.5px;color:var(--neg)}
 /* ===== CHƠI ONLINE ===== */
 .netform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.netform label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700}
 .netsetup{max-width:720px}.neterr{background:color-mix(in srgb,var(--neg) 14%,var(--panel2));color:var(--neg);font-weight:700;border-radius:10px;padding:9px 11px;margin:0 0 10px}
@@ -334,8 +335,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="modal" class="modal hidden"><div class="mbox" id="modalBox"></div></div>
 <div id="tip" class="tip"></div>
 <div id="toast" class="toast"></div>
-<script src="relay.js?v=5"></script>
-<script src="online.js?v=5"></script>
+<script src="relay.js?v=6"></script>
+<script src="online.js?v=6"></script>
 <script>
 /* Thiếu online.js thì game vẫn chơi chung một máy như cũ */
 if(!window.NET)window.NET=new Proxy({role:'off',seat:0,screen:null,inputs:null},{get:(t,k)=>k in t?t[k]:()=>''});
@@ -797,7 +798,7 @@ function mOpp(){const p=cur();return `${head('bulb','Cơ hội đầu tư','smal
  <div class="facts"><div><span>Cơ hội nhỏ</span><b>Vốn tối đa 50 tr</b><br><small class="muted">cổ phiếu, căn hộ nhỏ, đất nền, kinh doanh nhỏ, vàng</small></div><div><span>Cơ hội lớn</span><b>Vốn từ 60 tr</b><br><small class="muted">khu trọ, chung cư mini, homestay, doanh nghiệp</small></div></div>
  <p class="muted">Tiền mặt của ${esc(p.name)}: <b>${fmt(p.cash)}</b>. Có thể vay ngân hàng nếu thiếu.</p>
  <div class="btns"><button class="btn" onclick="${on(()=>drawDeal('small'))}">Rút Cơ hội nhỏ</button><button class="btn" style="background:#0c3c33" onclick="${on(()=>drawDeal('big'))}">Rút Cơ hội lớn</button></div>`}
-function drawDeal(kind){const p=cur();S.offer=null;const c=(kind==='small'?SMALL:BIG)[draw(kind)];
+function drawDeal(kind){const p=cur();S.offer=null;S.nope=[];const c=(kind==='small'?SMALL:BIG)[draw(kind)];S.dealN=['stock','split','gold'].includes(c.t)?null:c.n;
  const title=c.t==='stock'?`Cổ phiếu ${c.sym} giá ${fmt(c.price)}`:c.t==='split'?`Biến động cổ phiếu ${c.sym}`:c.t==='gold'?`Vàng ${fmt(c.price)}/chỉ`:c.n;
  log(`${p.name} rút thẻ ${kind==='small'?'Cơ hội nhỏ':'Cơ hội lớn'}: ${title}`);SFX.card();
  if(c.t==='split'){const lines=applySplit(c);return openModal(()=>`${head('chart','Biến động cổ phiếu '+c.sym,'small','Cơ hội nhỏ')}<p>${esc(c.d)}</p>${lines.length?`<div class="box">${lines.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:'<p class="muted">Hiện không ai giữ cổ phiếu này.</p>'}<div class="btns"><button class="btn" onclick="${on(finish)}">Xong</button></div>`)}
@@ -868,8 +869,14 @@ function mAsset(c,kind){const p=cur();const mort=c.price-c.down;const need=Math.
  <p class="muted">${esc(p.name)} có ${fmt(p.cash)}${need?`, thiếu ${fmt(need)}: sẽ vay ${fmt(ln)} (thêm ${fmt(ln/10)}/tháng)`:''}. Dòng tiền sau khi mua: <b class="${cfAfter<0?'neg':'pos'}">${fmt(cfAfter)}</b>/tháng.</p>
  <div class="btns"><button class="btn" onclick="${on(()=>{if(buyAsset(p,c))finish()})}">${esc(p.name)} ${need?`vay ${fmt(ln)} rồi mua`:'mua'}</button><button class="btn ghost" onclick="${on(finish)}">Không ai mua, bỏ thẻ</button></div>
  ${others.length?`<div class="box sellcard"><h4>Hoặc bán thẻ này cho người chơi khác</h4><small class="muted">Người rút thẻ có quyền bán lại thẻ. Mọi người thoả thuận giá, người mua trả ${esc(p.name)} giá đó, rồi tự trả khoản trả trước ${fmt(c.down)} để nhận tài sản (thiếu thì vay ngân hàng).</small>
- <div class="row"><span>${NET.live()?'Giá bán thẻ':'Giá bán thẻ đã thoả thuận'}: <input id="tfee" type="number" min="0" step="1" value="${NET.live()&&S.offer!=null?S.offer/1000:0}" style="width:72px"> tr</span>${NET.live()?`<button class="btn sm ghost" onclick="${on(()=>{S.offer=Math.round(iv('tfee'))*1000;log(`${p.name} chào bán thẻ ${c.n} giá ${fmt(S.offer)}`);render()})}">Chào bán giá này</button>`:''}</div>
- ${others.map(o=>{const nd=Math.max(0,c.down-o.q.cash);return `<div class="row"><span>${dot(o.q)} <b>${esc(o.q.name)}</b><br><small class="muted">tiền mặt ${fmt(o.q.cash)} · dòng tiền ${fmt(cashflow(o.q))}/tháng${nd?` · sẽ vay thêm khoảng ${fmt(Math.ceil(nd/LOAN_UNIT)*LOAN_UNIT)}`:''}</small></span>${NET.live()&&S.offer==null?'<small class="muted">chờ chào giá</small>':`<button class="btn sm" style="background:${o.q.color}" onclick="${ons(o.i,()=>transferDeal(p,c,o.i))}">${esc(o.q.name)} mua thẻ${NET.live()?' giá '+fmt(S.offer):''}</button>`}</div>`}).join('')}</div>`:''}`}
+ <div class="row"><span>${NET.live()?'Giá bán thẻ':'Giá bán thẻ đã thoả thuận'}: <input id="tfee" type="number" min="0" step="1" value="${NET.live()&&S.offer!=null?S.offer/1000:0}" style="width:72px"> tr</span>${NET.live()?`<button class="btn sm ghost" onclick="${on(()=>{const f=Math.round(iv('tfee'))*1000;if(f!==S.offer)S.nope=[];S.offer=f;log(`${p.name} chào bán thẻ ${c.n} giá ${fmt(S.offer)}`);render()})}">Chào bán giá này</button>`:''}</div>
+ ${others.map(o=>{const nd=Math.max(0,c.down-o.q.cash);return `<div class="row"><span>${dot(o.q)} <b>${esc(o.q.name)}</b><br><small class="muted">tiền mặt ${fmt(o.q.cash)} · dòng tiền ${fmt(cashflow(o.q))}/tháng${nd?` · sẽ vay thêm khoảng ${fmt(Math.ceil(nd/LOAN_UNIT)*LOAN_UNIT)}`:''}</small></span>${NET.live()&&S.offer==null?'<small class="muted">chờ chào giá</small>':(S.nope||[]).includes(o.i)?`<span class="ans"><span class="nope-tag">Đã từ chối mua</span>${NET.live()?'':`<button class="btn xs ghost" onclick="nopeDeal(${o.i})">Đổi ý</button>`}</span>`:`<span class="ans"><button class="btn sm" style="background:${o.q.color}" onclick="${ons(o.i,()=>transferDeal(p,c,o.i))}">${esc(o.q.name)} mua thẻ${NET.live()?' giá '+fmt(S.offer):''}</button><button class="btn sm ghost" onclick="nopeDeal(${o.i})">Từ chối mua</button></span>`}</div>`}).join('')}${allNope(others)?`<div class="note">${ic('alert','ic')}<span>Mọi người đều từ chối mua thẻ này. ${NET.live()?`${esc(p.name)} có thể chào giá khác, tự mua hoặc bỏ thẻ.`:`${esc(p.name)} có thể tự mua hoặc bỏ thẻ.`}</span></div>`:''}</div>`:''}`}
+/* từ chối mua thẻ được chào bán */
+function allNope(others){const l=others.filter(o=>!NET.isOff(o.i));return l.length>0&&l.every(o=>(S.nope||[]).includes(o.i))}
+function nopeDeal(i){if(NET.cmd('nope',{f:S.offer}))return;declineDeal(i)}
+function declineDeal(i){const q=S.players[i];if(!q||!MR||S.dealN==null||S.phase!=='resolving'||i===S.cur||q.out||q.fast||q.won||(NET.live()&&S.offer==null))return;
+ S.nope=S.nope||[];if(S.nope.includes(i)){if(NET.live())return;S.nope=S.nope.filter(x=>x!==i);log(`${q.name} đổi ý, xem lại thẻ ${S.dealN}`)}
+ else{S.nope.push(i);SFX.pay();log(`${q.name} từ chối mua thẻ ${S.dealN}${NET.live()&&S.offer?' giá '+fmt(S.offer):''}`)}render()}
 function buyAsset(p,c){if(p.cash<c.down){const ln=Math.ceil((c.down-p.cash)/LOAN_UNIT)*LOAN_UNIT;if(!borrow(p,ln))return false}
  p.cash-=c.down;SFX.buy();p.props.push({id:uid(),n:c.n,k:c.k,type:c.type,price:c.price,down:c.down,mort:c.price-c.down,cf:c.cf,units:c.units||0});
  log(`${p.name} mua ${c.n}: trả trước ${fmt(c.down)}, dòng tiền ${fmt(c.cf)}/tháng`);return true}
@@ -1157,7 +1164,7 @@ function mRules(){return `${head('book','Luật chơi','info','Thoát Vòng Lư�
 <h3>Vòng Lương</h3><ul>
 <li>Tung 1 xúc xắc, đi theo chiều kim đồng hồ.</li>
 <li><b>Ngày lương</b> (3 ô): đi qua hoặc dừng đều nhận dòng tiền. Dòng tiền âm thì phải trả.</li>
-<li><b>Cơ hội</b> (12 ô): chọn Cơ hội nhỏ (vốn tối đa 50 tr) hoặc Cơ hội lớn (vốn từ 60 tr). Mua, bỏ qua, hoặc bán lại thẻ cho người khác với giá thoả thuận. Thẻ hết hiệu lực khi người tiếp theo đi. Bất động sản và doanh nghiệp: trả phần <i>trả trước</i>, phần còn lại là nợ thế chấp.</li>
+<li><b>Cơ hội</b> (12 ô): chọn Cơ hội nhỏ (vốn tối đa 50 tr) hoặc Cơ hội lớn (vốn từ 60 tr). Mua, bỏ qua, hoặc bán lại thẻ cho người khác với giá thoả thuận; người được chào có thể mua hoặc từ chối. Thẻ hết hiệu lực khi người tiếp theo đi. Bất động sản và doanh nghiệp: trả phần <i>trả trước</i>, phần còn lại là nợ thế chấp.</li>
 <li><b>Cổ phiếu</b>: chỉ người rút thẻ được mua; ai đang giữ mã đó đều được bán theo giá trên thẻ. Chia tách/gộp cổ phiếu áp dụng cho tất cả.</li>
 <li><b>Thị trường</b> (3 ô): ai sở hữu đúng loại tài sản trên thẻ đều được bán (nhận giá bán trừ nợ thế chấp). Có thẻ chỉ áp dụng cho người rút.</li>
 <li><b>Chi tiêu vặt</b> (3 ô): bắt buộc trả, được vay ngân hàng để trả.</li>
