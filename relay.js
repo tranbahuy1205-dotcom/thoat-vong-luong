@@ -30,6 +30,29 @@ function mqtt(url,topic,onUp,onMsg,again){
  me.close=()=>{dead=true;clearTimeout(timer);clearInterval(ping);try{ws&&ws.close()}catch(e){}};
  open();return me}
 
+/* ---------- giải nén gzip bằng JS: iPhone iOS 16.0–16.3 không có DecompressionStream ---------- */
+function gunzip(s){
+ if(s[0]!==31||s[1]!==139||s[2]!==8)throw new Error('gzip');
+ let p=10;const fl=s[3];if(fl&4)p+=2+(s[p]|s[p+1]<<8);if(fl&8){while(s[p++]);}if(fl&16){while(s[p++]);}if(fl&2)p+=2;
+ const end=s.length-8,want=(s[end+4]|s[end+5]<<8|s[end+6]<<16|s[end+7]<<24)>>>0;if(want>8e6)throw new Error('size');
+ let out=new Uint8Array(want),o=0,bit=0,cnt=0;
+ const bits=n=>{while(cnt<n){if(p>=end)throw new Error('eof');bit|=s[p++]<<cnt;cnt+=8}const v=bit&((1<<n)-1);bit>>>=n;cnt-=n;return v};
+ const build=len=>{const c=new Uint16Array(16),of=new Uint16Array(16),sy=new Uint16Array(len.length);len.forEach(l=>{if(l)c[l]++});for(let i=1;i<16;i++)of[i]=of[i-1]+c[i-1];len.forEach((l,i)=>{if(l)sy[of[l]++]=i});return{c,sy}};
+ const sym=t=>{let code=0,first=0,idx=0;for(let l=1;l<16;l++){code|=bits(1);const n=t.c[l];if(code-n<first)return t.sy[idx+code-first];idx+=n;first=(first+n)<<1;code<<=1}throw new Error('code')};
+ const LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],
+  DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DE=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13],OR=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+ let last;do{last=bits(1);const ty=bits(2);
+  if(ty===0){bit=cnt=0;const n=s[p]|s[p+1]<<8;p+=4;if(o+n>want||p+n>end)throw new Error('raw');out.set(s.subarray(p,p+n),o);p+=n;o+=n;continue}
+  if(ty===3)throw new Error('type');let lt,dt;
+  if(ty===1){const a=[];for(let i=0;i<288;i++)a.push(i<144?8:i<256?9:i<280?7:8);lt=build(a);dt=build(Array(30).fill(5))}
+  else{const nl=bits(5)+257,nd=bits(5)+1,nc=bits(4)+4,cl=Array(19).fill(0);for(let i=0;i<nc;i++)cl[OR[i]]=bits(3);const ct=build(cl),a=[];
+   while(a.length<nl+nd){const x=sym(ct);if(x<16)a.push(x);else{let v=0,n;if(x===16){v=a[a.length-1];n=3+bits(2)}else n=x===17?3+bits(3):11+bits(7);while(n--)a.push(v)}}
+   lt=build(a.slice(0,nl));dt=build(a.slice(nl,nl+nd))}
+  for(;;){const x=sym(lt);if(x===256)break;if(x<256){if(o>=want)throw new Error('big');out[o++]=x;continue}
+   const k=x-257;let n=LB[k]+bits(LE[k]);const d=sym(dt),ds=DB[d]+bits(DE[d]);if(ds>o||o+n>want)throw new Error('dist');while(n--){out[o]=out[o-ds];o++}}
+ }while(!last);
+ if(o!==want)throw new Error('len');return out}
+
 /* ---------- mã hoá ---------- */
 const importKey=k=>crypto.subtle.importKey('raw',unhex(k),'AES-GCM',false,['encrypt','decrypt']);
 async function pipe(u,S){return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer())}
@@ -37,7 +60,7 @@ async function seal(key,aad,o){let p=te.encode(JSON.stringify(o)),z=0;
  if(p.length>1200&&window.CompressionStream){p=await pipe(p,new CompressionStream('gzip'));z=1}
  const iv=rnd(12);const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(aad)},key,cat(Uint8Array.of(z),p)));return b64(cat(iv,c))}
 async function unseal(key,aad,s){const u=unb64(s);let p=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12),additionalData:te.encode(aad)},key,u.subarray(12)));
- const z=p[0];p=p.subarray(1);if(z)p=await pipe(p,new DecompressionStream('gzip'));return JSON.parse(td.decode(p))}
+ const z=p[0];p=p.subarray(1);if(z)p=window.DecompressionStream?await pipe(p,new DecompressionStream('gzip')):gunzip(p);return JSON.parse(td.decode(p))}
 async function base(code){return 'tvlg/'+hex(new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode('tvl:'+code)))).slice(0,24)}
 
 /* một "đường dây" có cùng cách dùng với kết nối PeerJS */
@@ -51,7 +74,7 @@ function line(keyP,cid,nonce,out,inn,tx){const h={};let sq=0,last=0,qo=Promise.r
   close(){if(!c.open)return;c.send({__bye:1});c.end()}};
  return c}
 
-const R=window.TVLRelay={};
+const R=window.TVLRelay={gunzip};
 /* chủ phòng: nghe trên cả ba máy chủ */
 R.host=(code,keyHex,cb)=>{let links=[],stop=false;const lines=new Map(),keyP=importKey(keyHex);keyP.catch(()=>{});
  base(code).then(bs=>{if(stop)return;links=URLS.map((u,bi)=>mqtt(u,bs+'/h',()=>cb.up(),(txt,m)=>{let o;try{o=JSON.parse(txt)}catch(e){return}
