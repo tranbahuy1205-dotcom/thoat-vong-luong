@@ -383,7 +383,7 @@ header.top{background:rgba(207,234,243,.97);border-bottom:0;padding:9px 16px;mar
 <div id="tip" class="tip"></div>
 <div id="toast" class="toast"></div>
 <script src="relay.js?v=8"></script>
-<script src="online.js?v=8"></script>
+<script src="online.js?v=9"></script>
 <script>
 /* Thiếu online.js thì game vẫn chơi chung một máy như cũ */
 if(!window.NET)window.NET=new Proxy({role:'off',seat:0,screen:null,inputs:null},{get:(t,k)=>k in t?t[k]:()=>''});
@@ -836,7 +836,7 @@ function borrow(p,amt){if(NET.cmd('borrow',{amt}))return false;amt=Math.round(am
 function repay(p,amt){if(NET.cmd('repay',{amt}))return;amt=Math.min(Math.round(amt/LOAN_UNIT)*LOAN_UNIT,p.loan);
  if(amt<=0){toast('Không có khoản vay để trả.');return}if(p.cash<amt){toast('Không đủ tiền mặt.');return}
  p.cash-=amt;p.loan-=amt;SFX.mark();log(`${p.name} trả nợ vay ngân hàng ${fmt(amt)}`);render()}
-function payoff(p,d){if(NET.cmd('payoff',{k:d.k}))return;if(p.cash<d.bal){toast('Không đủ tiền mặt để trả hết khoản này.');return}
+function payoff(p,d){if(NET.cmd('payoff',{d:d.k}))return;if(p.cash<d.bal){toast('Không đủ tiền mặt để trả hết khoản này.');return}
  p.cash-=d.bal;SFX.mark();p.debts=p.debts.filter(x=>x!==d);log(`${p.name} trả hết ${d.name} (${fmt(d.bal)}), giảm chi phí ${fmt(d.pay)}/tháng`);render()}
 function loanBox(p){if(p.fast)return '';
  return `<div class="loanbox">${ic('museum','ui')}<b>Vay ngân hàng</b> <input id="lb" type="number" min="10" step="10" value="10" style="width:76px"> tr <button class="btn xs" onclick="${on(()=>{if(borrow(p,(+$('#lb').value||0)*1000))render()})}">Vay</button><small class="muted">lãi 10%/tháng</small></div>`}
@@ -1232,6 +1232,7 @@ function statement(p){const i=S.players.indexOf(p);const prof=PROFS.find(x=>x.id
  p.props.forEach(a=>{if(a.mort)b+=li(`Thế chấp: ${esc(a.n)}`,'tiền trả thế chấp đã trừ sẵn trong dòng tiền của tài sản',fmt(a.mort),'<span class="flow zero">đã tính ở Tài sản</span>')});
  b+='</div>';
  if(act)b+=`<div class="bank">${ic('museum','ui')}<input id="bankamt" type="number" min="10" step="10" value="10" style="width:76px"> tr <button class="btn xs" onclick="${on(()=>{if(borrow(p,(+$('#bankamt').value||0)*1000))render()})}">Vay</button><button class="btn xs ghost" onclick="${on(()=>repay(p,(+$('#bankamt').value||0)*1000))}">Trả nợ vay</button></div><small class="muted">Trả hết từng khoản nợ để xoá khoản trả góp. Vay bội số 10 tr, lãi 10%/tháng.</small>`;
+ else if(!p.out&&(NET.live()?NET.seat===i:i===S.cur))b+=`<div class="note">${ic('museum','ic')}<span>${i!==S.cur?'Tới lượt bạn mới trả nợ hoặc vay ngân hàng được.':S.phase==='moving'?'Quân đang đi, chờ chút rồi mới trả nợ hoặc vay được.':'Xử lý xong thẻ đang mở rồi mới trả nợ hoặc vay được.'}</span></div>`;
  h+=sec('debt','Nợ & ngân hàng',`${fmt(tdebt)} · <span class="flow out">−${fmt(dout)}/tháng</span>`,b);
  h+=`<div class="note">${ic(FT[p.dream].ic,'ic')}<span>Giấc mơ: <b>${esc(FT[p.dream].n)}</b> (${fmt(dreamPrice(p.dream))})</span></div></div>`;
  return h}
