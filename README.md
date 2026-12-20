@@ -29,6 +29,7 @@ Luật đầy đủ có trong game (nút **Luật chơi**).
 - Báo cáo tài chính cho từng người: thu nhập (xanh), chi phí (đỏ), tài sản và nợ kèm dòng tiền mỗi tháng.
 - Thanh tiến độ của mọi người chơi ở đầu trang, biết ai sắp thoát Vòng Lương.
 - Vay ngân hàng, trả nợ, bán lại thẻ cho người khác, phá sản và tái cấu trúc theo luật.
+- **Luật Chu Kỳ Kinh Tế** (luật thêm, bật/tắt ở màn hình chuẩn bị): kinh tế xoay 4 pha Tăng trưởng → Đỉnh → Suy thoái → Phục hồi, đổi pha mỗi khi có người vào ô Thị trường. Đỉnh: giá bán và giá thẻ tài sản +20%. Suy thoái: lãi vay 15%, bất động sản cho thuê tung xúc xắc ra 1–2 là trống phòng, thẻ tài sản giảm 30%. Phục hồi: lãi vay về 10%, thẻ tài sản giảm 10%.
 - Hiệu ứng âm thanh (có nút tắt), tự lưu ván đang chơi trên trình duyệt.
 
 ## Chạy trên máy
