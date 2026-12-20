@@ -721,10 +721,10 @@ const CS=100/11, H_FT=28, H_RR=9;
 const passive=p=>p.props.reduce((s,a)=>s+a.cf,0)+Object.entries(p.stocks).reduce((s,[k,v])=>s+v.qty*(STOCKS[k].div||0),0);
 /* ---------- Luật Chu Kỳ Kinh Tế: S.eco = 0 Tăng trưởng → 1 Đỉnh → 2 Suy thoái → 3 Phục hồi; ván không có S.eco chơi theo luật gốc ---------- */
 const ECO=[
- {n:'Tăng trưởng',c:'#22a35a',deal:1,sell:1,rate:.1,fx:['Giá tài sản và lãi vay như luật gốc']},
- {n:'Đỉnh',c:'#c98300',deal:1.2,sell:1.2,rate:.1,fx:['Thẻ Thị trường trả giá cao hơn 20%','Thẻ tài sản mới đắt hơn 20%']},
- {n:'Suy thoái',c:'#e5383b',deal:.7,sell:1,rate:.15,vac:true,fx:['Lãi vay ngân hàng lên 15%/tháng','Ngày lương: mỗi bất động sản cho thuê tung xúc xắc, ra 1–2 là trống phòng','Thẻ tài sản mới giảm giá 30%']},
- {n:'Phục hồi',c:'#1f7ae0',deal:.9,sell:1,rate:.1,fx:['Lãi vay ngân hàng về 10%/tháng','Thẻ tài sản mới còn giảm giá 10%']}];
+ {n:'Tăng trưởng',c:'#22a35a',deal:1,sell:1,rate:.1,mkt:.9,fx:['Giá tài sản và lãi vay như luật gốc','Tự bán tài sản: được 90% giá gốc']},
+ {n:'Đỉnh',c:'#c98300',deal:1.2,sell:1.2,rate:.1,mkt:1,fx:['Thẻ Thị trường trả giá cao hơn 20%','Thẻ tài sản mới đắt hơn 20%','Tự bán tài sản: được đúng giá gốc']},
+ {n:'Suy thoái',c:'#e5383b',deal:.7,sell:1,rate:.15,mkt:.7,vac:true,fx:['Lãi vay ngân hàng lên 15%/tháng','Ngày lương: mỗi bất động sản cho thuê tung xúc xắc, ra 1–2 là trống phòng','Thẻ tài sản mới giảm giá 30%','Tự bán tài sản: chỉ được 70% giá gốc']},
+ {n:'Phục hồi',c:'#1f7ae0',deal:.9,sell:1,rate:.1,mkt:.8,fx:['Lãi vay ngân hàng về 10%/tháng','Thẻ tài sản mới còn giảm giá 10%','Tự bán tài sản: được 80% giá gốc']}];
 const ecoOn=()=>!!S&&S.eco!=null;
 const ecoP=()=>ECO[ecoOn()?S.eco:0];
 const loanCost=a=>Math.round(a*ecoP().rate);
@@ -849,7 +849,7 @@ function ecoAdvance(p){if(!ecoOn())return null;
  if(!ecoOpen()){log(`Chu kỳ kinh tế: vẫn ${ecoP().n}, pha này chưa đủ ${ECO_MIN} vòng nên chưa đổi (${p.name} vào ô Thị trường)`);return {hold:true}}
  return ecoFlip(`${p.name} vào ô Thị trường`)}
 /* đầu mỗi lượt: đếm lượt của người trên Vòng Lương, pha đã chạy quá ECO_MAX vòng thì tự đổi */
-function ecoTick(p){if(!ecoOn())return;S.ecoNote=null;if(p.fast||p.out)return;S.ecoT=(S.ecoT||0)+1;
+function ecoTick(p){if(!ecoOn())return;S.ecoNote=null;S.ecoSold=false;if(p.fast||p.out)return;S.ecoT=(S.ecoT||0)+1;
  if(S.ecoT>ECO_MAX*ecoRat())S.ecoNote={...ecoFlip(`đã đủ ${ECO_MAX} vòng`),auto:true}}
 function ecoFlipHTML(f){if(f.hold){const h=ecoP();return `<div class="ecoflip" style="--ec:${h.c}"><small>Luật Chu Kỳ Kinh Tế · chưa đổi pha</small><div>Kinh tế vẫn ở pha <b>${h.n}</b>: mỗi pha kéo dài ít nhất ${ECO_MIN} vòng.</div></div>`}
  const e=ECO[f.to];return `<div class="ecoflip" style="--ec:${e.c}"><small>Luật Chu Kỳ Kinh Tế · ${f.auto?`đã đủ ${ECO_MAX} vòng, `:''}${ECO[f.from].n} chuyển sang</small><b>${e.n}</b><ul>${e.fx.map(x=>`<li>${x}</li>`).join('')}</ul>${f.lines.length?`<div class="ecol">${f.lines.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:''}</div>`}
@@ -858,6 +858,27 @@ function ecoDeal(c){const m=ecoP().deal;if(c.t!=='asset'||m===1)return c;
  return {...c,price:down+mort,down,base:c.price,eco:m}}
 function ecoStrip(){if(!ecoOn())return '';const e=ecoP(),r=Math.min(ECO_MAX,Math.floor((S.ecoT||0)/ecoRat())+1);
  return `<div class="eco" style="--ec:${e.c}" onclick="openRules()" title="Luật Chu Kỳ Kinh Tế: bấm để xem luật"><div class="ecoh"><span>Chu kỳ kinh tế · vòng ${r}/${ECO_MAX} của pha · ${ecoOpen()?'ai vào ô Thị trường thì đổi pha':`chưa đổi pha trước khi hết vòng ${ECO_MIN}`}</span><b>${e.n}</b></div><ol>${ECO.map((x,i)=>`<li class="${i===S.eco?'on':''}">${x.n}</li>`).join('')}</ol><small>${e.fx.join(' · ')}</small></div>${S.ecoNote?ecoFlipHTML(S.ecoNote):''}`}
+/* Quyền tự bán: trong lượt của mình (lúc chưa tung xúc xắc hoặc lúc chờ kết thúc lượt) được bán 1 tài sản theo giá thị trường của pha (ECO.mkt × giá gốc),
+   trả hết nợ thế chấp của nó rồi nhận phần còn lại. Giá thấp hơn nợ thì không bán được. S.ecoSold = lượt này đã bán.
+   Mức 90/100/70/80% lấy từ mô phỏng: ván không dài ra, phá sản không tăng, khoảng một nửa số pha Đỉnh có người chốt lời. */
+const ecoPrice=a=>Math.round((a.base||a.price)*ecoP().mkt/1000)*1000;
+const ecoCanSell=p=>ecoOn()&&p===cur()&&!p.fast&&!p.out&&!p.bk&&!MR&&(S.phase==='roll'||S.phase==='end');
+function ecoSellAsk(p,id){if(NET.cmd('ecosell',{id}))return;if(!ecoCanSell(p))return;
+ if(S.ecoSold){toast('Mỗi lượt chỉ được tự bán 1 tài sản.');return}
+ const a=p.props.find(x=>x.id===id);if(!a)return;
+ if(ecoPrice(a)<a.mort){toast('Giá thị trường đang thấp hơn nợ thế chấp, chưa bán được.');return}
+ SFX.card();openModal(()=>mEcoSell(p,a))}
+/* dòng nút bán dưới từng tài sản trong Báo cáo tài chính của người đang tới lượt */
+function ecoSellRow(p,a){const net=ecoPrice(a)-a.mort,k=Math.round(ecoP().mkt*100);
+ if(S.ecoSold)return `<div class="l3"><small class="muted">Lượt này đã tự bán 1 tài sản.</small></div>`;
+ if(net<0)return `<div class="l3"><button class="btn xs ghost" disabled>Chưa bán được</button><small class="muted">giá thị trường ${fmt(ecoPrice(a))} (${k}% giá gốc) thấp hơn nợ thế chấp</small></div>`;
+ return `<div class="l3"><button class="btn xs" onclick="${on(()=>ecoSellAsk(p,a.id))}">Bán theo giá thị trường → nhận ${fmt(net)}</button><small class="muted">${ecoP().n}: ${k}% giá gốc</small></div>`}
+function mEcoSell(p,a){const e=ecoP(),offer=ecoPrice(a),net=offer-a.mort,base=a.base||a.price;
+ return `${head('chart','Bán '+esc(a.n),'market','Tự bán theo giá thị trường')}
+ <div class="ecoflip" style="--ec:${e.c}"><small>Luật Chu Kỳ Kinh Tế · đang ${e.n}</small><div>Người mua trả <b>${Math.round(e.mkt*100)}%</b> giá gốc ${fmt(base)}. Mỗi lượt chỉ được tự bán 1 tài sản.</div></div>
+ <div class="facts"><div><span>Giá bán</span><b>${fmt(offer)}</b></div><div><span>Trả nợ thế chấp</span><b>${a.mort?'−'+fmt(a.mort):fmt(0)}</b></div><div><span>Nhận về</span><b class="pos">${fmt(net)}</b></div><div><span>So với vốn ${fmt(a.down)}</span><b class="${net>=a.down?'pos':'neg'}">${net>=a.down?'lãi':'lỗ'} ${fmt(Math.abs(net-a.down))}</b></div></div>
+ ${sellImpact(p,a.cf)}
+ <div class="btns"><button class="btn" onclick="${on(()=>{MR=null;S.ecoSold=true;log(`${p.name} tự bán theo giá thị trường (${e.n}: ${Math.round(e.mkt*100)}% giá gốc)`);sellProp(p,a,offer)})}">Bán, nhận ${fmt(net)}</button><button class="btn ghost" onclick="${on(()=>{MR=null;render()})}">Giữ lại</button></div>`}
 
 /* ---------- trả tiền (ngoài ngày lương): thiếu thì vay ngân hàng ---------- */
 function pay(p,amt,reason,then){amt=Math.round(amt);
@@ -1285,7 +1306,7 @@ function statement(p){const i=S.players.indexOf(p);const prof=PROFS.find(x=>x.id
  const li=(name,sub,amt,flowHtml,extra='',pic='')=>`<div class="li${pic?' pic':''}">${pic}<div class="l1"><b>${name}</b><span class="amt">${amt}</span></div><div class="l2"><span>${sub}</span><span class="fr">${flowHtml}</span></div>${extra}</div>`;
  b='<div class="lis">';let any=false,ain=0;
  p.props.forEach(a=>{any=true;ain+=a.cf;const roi=a.down?Math.round(a.cf*12/a.down*100):0;
-  b+=li(esc(a.n),`${a.k==='biz'?'Kinh doanh':a.k==='land'?'Đất':'Bất động sản'} · giá ${fmt(a.price)}${a.units?` · ${a.units} ${a.type==='nha-tro'?'phòng':'căn'}`:''}<br>vốn bỏ ra ${fmt(a.down)}${a.mort?` · thế chấp ${fmt(a.mort)}`:''}`,fmt(a.down),fl(a.cf,a.down?`${roi<0?'−'+(-roi):roi}%/năm trên vốn`:''),'',pho()?`<i class="avx" data-k="site" data-j="${PHO.kind(a.type)}"></i>`:'')});
+  b+=li(esc(a.n),`${a.k==='biz'?'Kinh doanh':a.k==='land'?'Đất':'Bất động sản'} · giá ${fmt(a.price)}${a.units?` · ${a.units} ${a.type==='nha-tro'?'phòng':'căn'}`:''}<br>vốn bỏ ra ${fmt(a.down)}${a.mort?` · thế chấp ${fmt(a.mort)}`:''}`,fmt(a.down),fl(a.cf,a.down?`${roi<0?'−'+(-roi):roi}%/năm trên vốn`:''),act&&ecoOn()?ecoSellRow(p,a):'',pho()?`<i class="avx" data-k="site" data-j="${PHO.kind(a.type)}"></i>`:'')});
  Object.entries(p.stocks).forEach(([s,v])=>{any=true;const d=v.qty*(STOCKS[s].div||0);ain+=d;
   b+=li(`${s}: ${v.qty.toLocaleString('vi-VN')} ${STOCKS[s].div?'chứng chỉ':'cổ phiếu'}`,`giá vốn TB ${fmt(Math.round(v.cost/v.qty))} · ${esc(STOCKS[s].name)}`,fmt(v.cost),fl(d,d?`${Math.round(d*12/v.cost*100)}%/năm`:'chỉ lời khi bán giá cao'))});
  if(p.gold.qty){any=true;b+=li(`Vàng: ${p.gold.qty} chỉ`,`giá vốn TB ${fmt(Math.round(p.gold.cost/p.gold.qty))}/chỉ`,fmt(p.gold.cost),fl(0,'chỉ lời khi bán giá cao'))}
@@ -1318,7 +1339,7 @@ function setupHTML(){const saved=loadSaved();
  const profRows=PROFS.map(P=>{const p=mkPlayer('',COLORS[0],P.id,DREAMS[0]);return `<tr><td>${ic(P.ic,'')}${P.name}</td><td>${fmt(P.salary)}</td><td>${fmt(totalExp(p))}</td><td class="pos">${fmt(cashflow(p))}</td><td>${fmt(P.save)}</td><td>${fmt(p.cash)}</td><td>${fmt(P.child)}</td></tr>`}).join('');
  return `<div class="setup"><div class="hero"><div><h1>Thoát Vòng Lương</h1><p>Trò chơi bàn cờ tài chính: dùng lương mua tài sản, xây thu nhập thụ động lớn hơn chi phí để thoát vòng chạy lương, rồi chạm tới giấc mơ. Chơi chung trên một máy hoặc online, 1–6 người.</p></div><div class="pawns">${['bs','tx','ca','pc','gv'].map((j,i)=>avx(j,i,'','full')).join('')}</div></div>
  ${saved&&saved.players?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span><b>Có ván đang chơi dở</b> · lượt ${saved.turn} · ${saved.players.map(p=>esc(p.name)).join(', ')}</span><button class="btn" onclick="${on(()=>{S=saved;if(!['roll','end','over'].includes(S.phase))S.phase='end';MR=null;boardBuilt=false;render()})}">Chơi tiếp</button></div>`:''}
- <div class="card"><label class="ecoopt"><input type="checkbox" ${ECO_SET?'checked':''} onchange="setEco(this.checked)"><span><b>Luật Chu Kỳ Kinh Tế</b> (luật thêm, áp dụng cho ván mới và phòng online do bạn tạo)<br><small class="muted">Kinh tế xoay 4 pha Tăng trưởng → Đỉnh → Suy thoái → Phục hồi. Mỗi pha kéo dài 2 đến 5 vòng: sau 2 vòng, ai vào ô Thị trường thì đổi pha; đủ 5 vòng thì tự đổi. Suy thoái: lãi vay 15%, nhà cho thuê có thể trống phòng, tài sản giảm giá 30%. Bỏ chọn để chơi theo luật gốc.</small></span></label></div>
+ <div class="card"><label class="ecoopt"><input type="checkbox" ${ECO_SET?'checked':''} onchange="setEco(this.checked)"><span><b>Luật Chu Kỳ Kinh Tế</b> (luật thêm, áp dụng cho ván mới và phòng online do bạn tạo)<br><small class="muted">Kinh tế xoay 4 pha Tăng trưởng → Đỉnh → Suy thoái → Phục hồi. Mỗi pha kéo dài 2 đến 5 vòng: sau 2 vòng, ai vào ô Thị trường thì đổi pha; đủ 5 vòng thì tự đổi. Suy thoái: lãi vay 15%, nhà cho thuê có thể trống phòng, tài sản giảm giá 30%. Mỗi lượt được tự bán 1 tài sản theo giá của pha, không cần chờ thẻ. Bỏ chọn để chơi theo luật gốc.</small></span></label></div>
  ${NET.card()}
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h4 style="margin:0">Chơi chung một máy</h4><label>Số người <select id="np" onchange="${on(()=>{SETUP_NAMES=range(SETUP_N).map(i=>$('#pn'+i).value);SETUP_N=+$('#np').value;render()})}">${[1,2,3,4,5,6].map(n=>`<option ${n===SETUP_N?'selected':''}>${n}</option>`).join('')}</select></label></div>
  ${range(SETUP_N).map(i=>`<div class="prow">${pawnSVG(COLORS[i],i+1)}<input id="pn${i}" value="${esc(SETUP_NAMES[i]||'Người chơi '+(i+1))}" aria-label="Tên người chơi ${i+1}">
@@ -1342,7 +1363,7 @@ function mRules(){return `${head('book','Luật chơi','info','Thoát Vòng Lư�
 <li><b>Từ thiện</b>: tuỳ chọn góp 10% tổng thu nhập để 3 lượt tiếp theo được tung 1 hoặc 2 xúc xắc.</li>
 <li><b>Em bé</b>: thêm 1 con (tối đa 3).</li>
 <li><b>Mất việc</b>: trả số tiền bằng tổng chi phí, mất 2 lượt, và mất hiệu lực Từ thiện.</li></ul>
-<h3>Ngân hàng & nợ</h3><ul><li>Vay bội số 10 tr, lãi 10%/tháng (mỗi 10 tr thêm 1 tr chi phí); trong pha Suy thoái của Luật Chu Kỳ Kinh Tế là 15%/tháng. Trả bớt theo bội số 10 tr.</li><li>Các khoản nợ khác (nhà, học phí, xe, thẻ, mua sắm) chỉ được trả hết một lần, vào lượt của mình. Thuế, sinh hoạt phí, nuôi con không bao giờ xoá được.</li><li>Tài sản chỉ được bán khi có thẻ cho phép hoặc khi phá sản.</li><li>Trên Đường Cao Tốc không được vay.</li></ul>
+<h3>Ngân hàng & nợ</h3><ul><li>Vay bội số 10 tr, lãi 10%/tháng (mỗi 10 tr thêm 1 tr chi phí); trong pha Suy thoái của Luật Chu Kỳ Kinh Tế là 15%/tháng. Trả bớt theo bội số 10 tr.</li><li>Các khoản nợ khác (nhà, học phí, xe, thẻ, mua sắm) chỉ được trả hết một lần, vào lượt của mình. Thuế, sinh hoạt phí, nuôi con không bao giờ xoá được.</li><li>Tài sản chỉ được bán khi có thẻ cho phép hoặc khi phá sản. Nếu bật Luật Chu Kỳ Kinh Tế thì còn được tự bán theo giá thị trường, xem bên dưới.</li><li>Trên Đường Cao Tốc không được vay.</li></ul>
 <h3>Luật Chu Kỳ Kinh Tế (luật thêm)</h3><ul><li>Bật hoặc tắt ở màn hình chuẩn bị trước khi bắt đầu ván.${ecoOn()?` Ván này đang ở pha <b>${ecoP().n}</b>.`:S?' Ván này đang chơi theo luật gốc.':''}</li>
 <li>Kinh tế xoay 4 pha theo thứ tự, áp dụng cho mọi người trên Vòng Lương. Một vòng là mỗi người trên Vòng Lương đi 1 lượt.</li>
 <li><b>Mỗi pha kéo dài ít nhất ${ECO_MIN} vòng, nhiều nhất ${ECO_MAX} vòng.</b> Hết ${ECO_MIN} vòng đầu, ai dừng ở ô Thị trường thì kinh tế chuyển sang pha kế tiếp (đổi pha trước, rồi mới rút thẻ). Vào ô Thị trường sớm hơn thì vẫn rút thẻ nhưng chưa đổi pha. Đủ ${ECO_MAX} vòng mà chưa ai đổi thì kinh tế tự chuyển pha ở đầu lượt kế tiếp.</li>
@@ -1352,6 +1373,7 @@ function mRules(){return `${head('book','Luật chơi','info','Thoát Vòng Lư�
 <li><b>Suy thoái</b>: lãi vay ngân hàng lên 15%/tháng. Mỗi Ngày lương, từng bất động sản cho thuê đang có lời tung 1 xúc xắc, ra 1 hoặc 2 là trống phòng, kỳ đó không có dòng tiền từ nó. Thẻ tài sản mới giảm giá 30%.</li>
 <li><b>Phục hồi</b>: lãi vay về 10%/tháng. Thẻ tài sản mới còn giảm giá 10%.</li>
 <li>Tăng giảm giá tính trên cả giá và tiền trả trước, dòng tiền của thẻ giữ nguyên. Cổ phiếu và vàng không đổi theo chu kỳ.</li>
+<li><b>Quyền tự bán</b>: trong lượt của mình (lúc chưa tung xúc xắc hoặc lúc chờ kết thúc lượt), mỗi người trên Vòng Lương được bán <b>1 tài sản</b> mà không cần thẻ, bằng nút bán trong mục Tài sản của Báo cáo tài chính. Giá bán tính theo pha: Đỉnh đúng giá gốc, Tăng trưởng 90%, Phục hồi 80%, Suy thoái 70% giá gốc. Tiền bán trả hết nợ thế chấp của tài sản đó, phần còn lại về tiền mặt. Nếu giá bán thấp hơn nợ thế chấp thì chưa bán được, phải chờ pha tốt hơn hoặc chờ thẻ Thị trường.</li>
 <li>Ngày lương bị hụt vì trống phòng mà không đủ tiền mặt thì phải vay ngân hàng để bù.</li></ul>
 <h3>Phá sản</h3><ul><li>Xảy ra khi tới Ngày lương, dòng tiền âm và không đủ tiền mặt để trả.</li><li>Bán tài sản cho ngân hàng với giá 1/2 tiền trả trước, dùng tiền trả bớt nợ cho tới khi dòng tiền dương, rồi mất 3 lượt.</li><li>Bán hết mà vẫn âm: ngân hàng xoá 1/2 nợ xe, thẻ tín dụng, mua sắm (và 1/2 khoản trả). Vẫn âm thì rời cuộc chơi.</li></ul>
 <h3>Thoát Vòng Lương</h3><ul><li>Ở <b>đầu lượt</b>, nếu thu nhập thụ động lớn hơn tổng chi phí, bạn lên Đường Cao Tốc.</li><li><b>Thu nhập Ngày dòng tiền = thu nhập thụ động × 100</b>, nhận ngay một lần khi vào; giữ tiền mặt đang có. Báo cáo tài chính Vòng Lương không còn áp dụng.</li></ul>

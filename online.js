@@ -120,7 +120,8 @@ function hostCmd(seat,m){
   const amt=Math.max(0,Math.min(1e9,Math.floor(+m.amt||0)));
   if(m.c==='borrow'){if(borrow(p,amt))render()}
   else if(m.c==='repay')repay(p,amt);
-  else if(m.c==='payoff'){const d=p.debts.find(x=>x.k===m.d);if(d)payoff(p,d)}}}
+  else if(m.c==='payoff'){const d=p.debts.find(x=>x.k===m.d);if(d)payoff(p,d)}
+  else if(m.c==='ecosell'){if(typeof ecoSellAsk==='function')ecoSellAsk(p,m.id)}}}
 function startOnline(){if(N.role!=='host'||N.seats.length<2)return;N.phase='game';N.screen=null;N.lost=false;lastSent='';castRid=-1;N.peek='';
  buildGame(N.seats.map(s=>({name:s.name,prof:s.prof,dream:s.dream})))}
 function toLobby(){N.phase='lobby';N.screen='lobby';N.modal=null;rawModal='';lastSent='';S=null;MR=null;LM=null;boardBuilt=false;
