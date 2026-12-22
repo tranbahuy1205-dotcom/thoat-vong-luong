@@ -54,7 +54,7 @@ async function resumeRoom(){const r=load(ROOM_KEY);if(!r||r.v!==2)return;
 /* mở phòng trên cả hai đường: nối thẳng (PeerJS) và trung chuyển; một đường thông là đủ */
 function openHost(r){const g=++gen;let ready=false;
  const go=()=>{if(g!==gen||ready)return;ready=true;clearTimeout(retryT);N.status='';N.screen='lobby';wrapSfx();
-  if(r&&r.S){S=r.S;if(!['roll','end','over'].includes(S.phase))S.phase='end';MR=null;boardBuilt=false;lastRoll=-1;N.phase='game'}
+  if(r&&r.S){S=r.S;if(typeof resumeFix==='function')resumeFix();else{if(!['roll','end','over'].includes(S.phase))S.phase='end';MR=null}boardBuilt=false;lastRoll=-1;N.phase='game'}
   persist();draw()};
  retryT=setTimeout(()=>{if(g===gen&&!ready){close0();fail('Không mở được phòng. Kiểm tra mạng rồi thử lại.')}},20000);
  relay=TVLRelay.host(N.code,N.key,{up:go,conn:c=>{if(g===gen)accept(c)},bad:c=>{const now=Date.now();failLog=failLog.filter(t=>now-t<60000);
@@ -86,7 +86,8 @@ async function hostMsg(c,m){c.meta.last=Date.now();
  else if(m.t==='leave'){drop(c);setTimeout(()=>{try{c.close()}catch(e){}},200)}
  else if(m.t==='cmd'&&N.live()){N.actor=c;try{hostCmd(i,m)}finally{N.actor=null}}
  else if(m.t==='act'&&N.live()){
-  if(m.rid!==N.rid||!Number.isInteger(m.n)||!MR||deadActs.has(m.n)||!may(i,m.n))return;
+  if(m.rid!==N.rid){if(MR)send(c,{t:'toast',m:'Thẻ vừa thay đổi, xem lại rồi bấm lần nữa nhé.'});return}
+  if(!Number.isInteger(m.n)||!MR||deadActs.has(m.n)||!may(i,m.n))return;
   const inp={};if(m.inputs&&typeof m.inputs==='object')for(const k of Object.keys(m.inputs).slice(0,20))inp[k]=String(m.inputs[k]).slice(0,12);
   const f=MACTS[m.n];if(!f)return;N.inputs=inp;N.actor=c;try{f()}finally{N.inputs=null;N.actor=null}}}
 async function hostJoin(c,m){const now=Date.now();failLog=failLog.filter(t=>now-t<60000);
@@ -156,7 +157,10 @@ N.toast=m=>{if(N.role==='host'&&N.actor){send(N.actor,{t:'toast',m});return true
 let sfxOn=false;function wrapSfx(){if(sfxOn)return;sfxOn=true;
  Object.keys(SFX).forEach(k=>{if(['muted','toggle','click','error','dice','thud','step'].includes(k)||typeof SFX[k]!=='function')return;const f=SFX[k];
   SFX[k]=(...a)=>{f.apply(SFX,a);if(N.role==='host'&&N.live()&&sfxQ.length<12){sfxQ.push([k,...a.filter(x=>typeof x==='number')]);outSoon()}}})}
-function persist(){if(N.role!=='host'||!N.code)return;store(ROOM_KEY,{v:2,code:N.code,key:N.key,seats:N.seats.map(({name,prof,dream,tok})=>({name,prof,dream,tok})),S:N.phase==='game'?S:null,at:Date.now()})}
+function persist(){if(N.role!=='host'||!N.code)return;let st=null;
+ if(N.phase==='game'){if(S&&['roll','end','over'].includes(S.phase))st=S;else{const o=load(ROOM_KEY);st=o&&o.S||null}}
+ store(ROOM_KEY,{v:2,code:N.code,key:N.key,seats:N.seats.map(({name,prof,dream,tok})=>({name,prof,dream,tok})),S:st,at:Date.now()})}
+N.save=persist;
 
 /* ===================== KHÁCH ===================== */
 async function join(tok){const f=readForm();
@@ -260,7 +264,9 @@ function bar(title,key){let b=$$('#netbar');if(!b){b=document.createElement('div
 N.bar=bar;
 N.gate=box=>{ // quyết định có bật hộp thẻ cho người này không
  if(!N.live()||LM)return true;const n=N.perm(box);const t=(box.querySelector('.mhead h2')||{}).textContent||'thẻ';const key='k'+S.turn+'_'+S.cur+'_'+S.roll;
- if(n||S.phase==='over'){bar();return true}
+  if(n){bar();return true}
+  if(S.phase==='over'){if(N.peek==='over-hide'){bar('Ván đã kết thúc','over');return false}
+   bar();const d=document.createElement('div');d.className='btns';d.innerHTML='<button class="btn ghost" onclick="NET.peekOn(\'over-hide\')">Thu nhỏ để xem bàn cờ</button>';box.appendChild(d);return true}
  if(N.peek===key){bar();const d=document.createElement('div');d.className='btns';d.innerHTML='<button class="btn ghost" onclick="NET.peekOn(\'\')">Thu nhỏ</button>';box.appendChild(d);return true}
  const off=N.isOff(S.cur);bar(`${cur().name}${off?' (mất kết nối)':''} đang xem: ${t}`,key);return false};
 function close0(){gen++;clearTimeout(retryT);hang();conns=[];N.role='off';N.phase='off';N.screen=null;N.modal=null;N.lost=false;N.joined=false;N.status='';lastQ=-1;castRid=-1;pend=null;clearInterval(pendT);walkId++;N.hv=0;bar()}

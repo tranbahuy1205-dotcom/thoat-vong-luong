@@ -174,7 +174,7 @@ header.top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-item
 .note{background:var(--panel2);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
 .note .ic{width:22px;height:22px;flex:none}
 /* Luật Chu Kỳ Kinh Tế */
-.eco{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--panel2);border-left:5px solid var(--ec);cursor:pointer}
+.eco{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--panel2);border-left:5px solid var(--ec)}
 .ecoh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ecoh span{font-size:11.5px;color:var(--muted);font-weight:700}.ecoh b{color:var(--ec);font-size:16px;white-space:nowrap}
 .eco ol{display:flex;gap:4px;margin:6px 0 4px;padding:0;list-style:none}.eco li{flex:1;font-size:10.5px;font-weight:700;color:var(--muted);text-align:center;padding-top:5px;border-top:4px solid var(--line)}.eco li.on{color:var(--ink);border-color:var(--ec)}
 .eco small{display:block;font-size:12px;color:var(--muted);line-height:1.35}
@@ -221,7 +221,7 @@ details.sec summary em{font-style:normal;margin-left:auto;margin-right:10px;font
 .flow.zero{color:var(--muted);background:var(--panel2)}
 .fnote{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 details.sec summary em .flow{font-size:11.5px}
-.bank{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 4px;background:var(--panel2);padding:8px;border-radius:10px}
+.bank{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 4px;background:var(--panel2);padding:8px;border-radius:10px}
 .log{max-height:240px;overflow:auto;font-size:12.5px}.log div{padding:3px 0;border-bottom:1px dashed var(--line)}
 /* modal */
 .modal{position:fixed;inset:0;transform:translateZ(0);background:rgba(8,16,14,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
@@ -229,6 +229,7 @@ details.sec summary em .flow{font-size:11.5px}
 .mbox{background:var(--panel);border-radius:20px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:0 20px 20px;box-shadow:0 24px 70px rgba(0,0,0,.4);animation:pop .22s ease-out}
 @keyframes pop{from{transform:translateY(14px) scale(.97);opacity:0}}
 .mhead{display:flex;gap:14px;align-items:center;margin:0 -20px 14px;padding:16px 20px;color:#fff;position:sticky;top:0;z-index:2}
+.mhead .mx{margin-left:auto;flex:none;width:42px;height:42px;border:0;border-radius:12px;background:rgba(255,255,255,.22);color:inherit;font:700 20px/1 system-ui,sans-serif;cursor:pointer}.mhead .mx:hover{background:rgba(255,255,255,.34)}
 .mhead h2{margin:0;font-size:20px;line-height:1.2}.msub{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:700}
 .micon{width:60px;height:60px;border-radius:16px;background:#fffdf7;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 0 rgba(0,0,0,.18)}
 .micon svg{width:44px;height:44px}
@@ -281,7 +282,7 @@ table.prof td svg{width:26px;height:26px}
 .impact{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.impact>div{background:var(--panel2);border-radius:8px;padding:4px 8px}
 .impact span{display:block;font-size:10.5px;color:var(--muted);line-height:1.2}.impact b{font-size:13px;white-space:nowrap}
 .row>span:first-child{min-width:0}
-.ans{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.nope-tag{font-weight:800;font-size:12.5px;color:var(--neg)}
+.ans{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.nope-tag{font-weight:800;font-size:12.5px;color:var(--neg)}
 /* ===== CHƠI ONLINE ===== */
 .netform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.netform label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700}
 .netsetup{max-width:720px}.neterr{background:color-mix(in srgb,var(--neg) 14%,var(--panel2));color:var(--neg);font-weight:700;border-radius:10px;padding:9px 11px;margin:0 0 10px}
@@ -289,7 +290,8 @@ table.prof td svg{width:26px;height:26px}
 .netseat svg{width:18px;height:26px;vertical-align:middle;margin-right:6px}.netseat em{font-style:normal;font-size:10.5px;font-weight:800;background:var(--gold);color:#2e2000;border-radius:99px;padding:1px 7px;margin-left:4px}
 #netbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:40;display:none;align-items:center;gap:10px;background:#14201e;color:#f4efe3;border:1px solid #3a4a46;border-radius:14px;padding:9px 13px;font-size:13.5px;font-weight:600;max-width:calc(100vw - 24px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #netbar.show{display:flex}.btn.nope{opacity:.3}
-@media(max-width:640px){#netbar{bottom:84px;width:calc(100vw - 24px);justify-content:space-between}}
+@media(max-width:360px){header.top .brand b{font-size:15px;-webkit-text-stroke:3px #0e5b63}}
+@media(max-width:640px){#netbar{bottom:calc(84px + env(safe-area-inset-bottom));width:calc(100vw - 24px);justify-content:space-between}#netbar .btn{min-height:40px;padding:0 16px;flex:none}}
 /* ===== KHOÁ CUỘN TRANG NỀN KHI THẺ ĐANG MỞ ===== */
 .modal,.mbox{overscroll-behavior:contain}
 html.locked{overflow:hidden;scrollbar-gutter:stable}
@@ -300,9 +302,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(pointer:coarse){input,select,textarea{font-size:16px}}
 /* ===== ĐIỆN THOẠI (dọc và ngang); máy tính không bị ảnh hưởng ===== */
 @media(max-width:640px),(max-height:500px){
- header.top{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:6px 12px;margin-bottom:6px}
+ header.top{grid-template-columns:minmax(0,1fr) auto;gap:12px 8px;padding:6px 12px;margin-bottom:6px;position:static}
  html,body{overflow-x:clip}
- .brand svg{display:none}.brand b{font-size:16px;white-space:nowrap}.brand span{font-size:11.5px;white-space:nowrap}
+ .brand svg{display:none}.brand{min-width:0;overflow:hidden}.brand>div{min-width:0}.brand b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand span{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .tbtns{flex-wrap:nowrap}.tbtns .btn{width:40px;height:40px;padding:0;gap:0;font-size:0}
  .race{flex-wrap:nowrap;justify-content:flex-start;gap:6px;overflow-x:auto;padding:3px;margin:0 -3px;scrollbar-width:none}
  .rc{flex:1 0 104px;padding:4px 7px;gap:5px;border-left:4px solid var(--pc)}.rc>svg{display:none}.rc small,.rc .nm em{display:none}
@@ -323,7 +325,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  .modal input,.modal select,.bank input,.setup input,.setup select{font-size:16px;min-height:40px}
 }
 @media(max-width:640px){
- .game{padding:0 12px 92px;gap:10px}
+ .game{padding:0 12px calc(112px + env(safe-area-inset-bottom));gap:10px}
  .turn .cta{position:fixed;left:0;right:0;bottom:0;z-index:25;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:2px solid var(--pc);box-shadow:0 -6px 20px rgba(0,0,0,.25);flex-wrap:nowrap;min-height:68px;align-items:center;justify-content:center}
  .turn .cta .btn{min-height:48px;padding:10px 8px}
  .toast{bottom:88px}
@@ -390,7 +392,7 @@ header.top{background:rgba(207,234,243,.97);border-bottom:0;padding:9px 16px;mar
 <div id="tip" class="tip"></div>
 <div id="toast" class="toast"></div>
 <script src="relay.js?v=8"></script>
-<script src="online.js?v=9"></script>
+<script src="online.js?v=10"></script>
 <script>
 /* Thiếu online.js thì game vẫn chơi chung một máy như cũ */
 if(!window.NET)window.NET=new Proxy({role:'off',seat:0,screen:null,inputs:null},{get:(t,k)=>k in t?t[k]:()=>''});
@@ -451,6 +453,9 @@ const SFX=(()=>{let ctx=null,master=null,muted=false;try{muted=localStorage.getI
  }})();
 function toggleMute(){SFX.toggle();const b=$('#muteBtn');if(b)b.innerHTML=SFX.muted?ui('mute')+'Bật tiếng':ui('sound')+'Âm thanh'}
 document.addEventListener('click',e=>{if(e.target.closest('.btn:not(:disabled),.pchip,.rc'))SFX.click()},true);
+/* Trang luật / hỏi ván mới: chạm ra ngoài hoặc bấm Esc là đóng (thẻ trong ván thì không) */
+document.addEventListener('click',e=>{if(LM&&e.target.id==='modal')closeLM()});
+document.addEventListener('keydown',e=>{if(LM&&e.key==='Escape')closeLM()});
 /* Chặn chụm 2 ngón làm phóng to trang (iOS Safari bỏ qua maximum-scale) */
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('gesturechange',e=>e.preventDefault());
@@ -743,7 +748,11 @@ const SAVE='thoat-vong-luong-v2';
 let ECO_SET=true;try{ECO_SET=localStorage.getItem('tvl-eco')!=='0'}catch(e){}
 function setEco(v){ECO_SET=!!v;try{localStorage.setItem('tvl-eco',ECO_SET?'1':'0')}catch(e){}}
 let saveT=0;function save(){if(NET.role!=='off')return;clearTimeout(saveT);saveT=setTimeout(saveNow,document.hidden?0:350)}
-function saveNow(){clearTimeout(saveT);saveT=0;if(NET.role!=='off'||!S)return;try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+const quiet=()=>!!S&&['roll','end','over'].includes(S.phase);
+/* Tải lại trang giữa chừng: về lúc yên gần nhất. Ván lưu từ bản cũ còn kẹt ở phá sản thì mở lại hộp phá sản. */
+function resumeFix(){if(!quiet())S.phase='end';MR=null;
+ S.players.forEach((q,i)=>{if(!q.bk)return;if(i===S.cur&&S.phase!=='over'){S.phase='resolving';MR=()=>mBankrupt(q)}else delete q.bk})}
+function saveNow(){clearTimeout(saveT);saveT=0;if(NET.role!=='off'||!S||!quiet())return;try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
 addEventListener('pagehide',()=>{if(saveT)saveNow()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)saveNow()});
 function loadSaved(){try{const s=localStorage.getItem(SAVE);return s?JSON.parse(s):null}catch(e){return null}}
 function clearSaved(){clearTimeout(saveT);saveT=0;try{localStorage.removeItem(SAVE)}catch(e){}}
@@ -795,7 +804,7 @@ function buildGame(specs){animating=false;const n=specs.length;const players=[];
  S.cur=pool[0];log(`${players[S.cur].name} đi trước, sau đó lần lượt theo thứ tự.`);
  boardBuilt=false;startTurn()}
 
-function startTurn(){const p=cur();S.sel=NET.live()?NET.seat:S.cur;S.msg='';S.lastDeck=null;
+function startTurn(){const p=cur();S.sel=NET.live()?NET.seat:S.cur;S.msg='';S.lastDeck=null;S.lastPay=null;
  ecoTick(p);
  if(!p.fast&&passive(p)>totalExp(p)){enterFast(p);return}
  if(p.skip>0){p.skip--;S.phase='end';S.msg=`${p.name} đang thất nghiệp hoặc tái cấu trúc sau phá sản, mất lượt này${p.skip?` (còn ${p.skip} lượt nữa)`:''}.`;log(S.msg)}
@@ -803,8 +812,11 @@ function startTurn(){const p=cur();S.sel=NET.live()?NET.seat:S.cur;S.msg='';S.la
  MR=null;render()}
 
 function rollDice(n){if(NET.cmd('roll',{n}))return;if(S.phase!=='roll'||animating)return;const p=cur();
- if(!p.fast&&p.charity>0)p.charity--;
- const d=range(n).map(()=>1+ri(6));S.dice=d;S.roll++;const steps=d.reduce((a,b)=>a+b,0);
+  const pd=S.pendDice;if(pd&&pd.d&&pd.d.length)n=pd.d.length;
+  const d=pd&&pd.d&&pd.d.length?pd.d.slice():range(n).map(()=>1+ri(6));
+  if(!pd){S.pendDice={d};if(NET.role==='off')saveNow();else if(NET.save)NET.save()}delete S.pendDice;
+  if(!p.fast&&p.charity>0)p.charity--;
+  S.dice=d;S.roll++;const steps=d.reduce((a,b)=>a+b,0);
  S.phase='moving';log(`${p.name} tung ${d.join(' + ')} = ${steps}`);render();NET.walk(p,steps);SFX.dice();setTimeout(()=>SFX.thud(),880);
  let left=steps,paydays=0;animating=true;const game=S;
  const step=()=>{if(S!==game)return;if(p.fast){p.fpos=(p.fpos+1)%FT.length;if(FT[p.fpos].t==='ngay')paydays++}
@@ -821,7 +833,7 @@ function doPaydays(p,n,then){if(!n)return then();
  if(easy)payday(p,n,vac.lost,()=>{});else SFX.lose();
  openModal(()=>mVacancy(p,vac,cf,easy,()=>{MR=null;if(easy)then();else payday(p,n,vac.lost,then)}))}
 /* lost = dòng tiền mất vì trống phòng trong pha Suy thoái */
-function payday(p,n,lost,then){const base=cashflow(p)*n,cf=base-lost;
+function payday(p,n,lost,then){const base=cashflow(p)*n,cf=base-lost;S.lastPay=cf;
  if(cf>=0){p.cash+=cf;if(cf>0)SFX.cash();log(`${p.name} nhận lương${n>1?' ×'+n:''}${lost?` (đã trừ ${fmt(lost)} trống phòng)`:''}: +${fmt(cf)}`);return then()}
  if(p.cash>=-cf){p.cash+=cf;SFX.pay();log(`${p.name} trả ${fmt(-cf)}: ngày lương với dòng tiền âm${lost?' vì trống phòng':''}`);render();return then()}
  if(base>=0)return pay(p,-cf,'ngày lương hụt vì trống phòng',then);
@@ -856,8 +868,8 @@ function ecoFlipHTML(f){if(f.hold){const h=ecoP();return `<div class="ecoflip" s
 function ecoDeal(c){const m=ecoP().deal;if(c.t!=='asset'||m===1)return c;
  const down=Math.max(1000,Math.round(c.down*m/1000)*1000),mort=Math.round((c.price-c.down)*m/1000)*1000;
  return {...c,price:down+mort,down,base:c.price,eco:m}}
-function ecoStrip(){if(!ecoOn())return '';const e=ecoP(),r=Math.min(ECO_MAX,Math.floor((S.ecoT||0)/ecoRat())+1);
- return `<div class="eco" style="--ec:${e.c}" onclick="openRules()" title="Luật Chu Kỳ Kinh Tế: bấm để xem luật"><div class="ecoh"><span>Chu kỳ kinh tế · vòng ${r}/${ECO_MAX} của pha · ${ecoOpen()?'ai vào ô Thị trường thì đổi pha':`chưa đổi pha trước khi hết vòng ${ECO_MIN}`}</span><b>${e.n}</b></div><ol>${ECO.map((x,i)=>`<li class="${i===S.eco?'on':''}">${x.n}</li>`).join('')}</ol><small>${e.fx.join(' · ')}</small></div>${S.ecoNote?ecoFlipHTML(S.ecoNote):''}`}
+function ecoStrip(){if(!ecoOn())return '';const e=ecoP(),r=Math.max(1,Math.min(ECO_MAX,Math.floor(((S.ecoT||0)-1)/ecoRat())+1));
+ return `<div class="eco" style="--ec:${e.c}"><div class="ecoh"><span>Chu kỳ kinh tế · vòng ${r}/${ECO_MAX} của pha · ${ecoOpen()?'ai vào ô Thị trường thì đổi pha':`chưa đổi pha trước khi hết vòng ${ECO_MIN}`}</span><b>${e.n}</b></div><ol>${ECO.map((x,i)=>`<li class="${i===S.eco?'on':''}">${x.n}</li>`).join('')}</ol><small>${e.fx.join(' · ')}</small></div>${S.ecoNote?ecoFlipHTML(S.ecoNote):''}`}
 /* Quyền tự bán: trong lượt của mình (lúc chưa tung xúc xắc hoặc lúc chờ kết thúc lượt) được bán 1 tài sản theo giá thị trường của pha (ECO.mkt × giá gốc),
    trả hết nợ thế chấp của nó rồi nhận phần còn lại. Giá thấp hơn nợ thì không bán được. S.ecoSold = lượt này đã bán.
    Mức 90/100/70/80% lấy từ mô phỏng: ván không dài ra, phá sản không tăng, khoảng một nửa số pha Đỉnh có người chốt lời. */
@@ -887,9 +899,9 @@ function pay(p,amt,reason,then){amt=Math.round(amt);
 function mShort(p,amt,reason,then){const lack=amt-p.cash;const ln=Math.ceil(lack/LOAN_UNIT)*LOAN_UNIT;
  return `${head('alert','Không đủ tiền mặt','danger',esc(p.name))}
  <p>Cần trả <b>${fmt(amt)}</b> cho <i>${esc(reason)}</i>. Tiền mặt hiện có <b>${fmt(p.cash)}</b>, còn thiếu <b class="neg">${fmt(lack)}</b>.</p>
- <p class="muted">Theo luật, khoản này bắt buộc. Bạn vay ngân hàng (bội số 10 tr, lãi ${ratePct()}%/tháng) để trả. Tài sản chỉ được bán khi có thẻ cho phép hoặc khi phá sản.</p>
+ <p class="muted">Theo luật, khoản này bắt buộc. Bạn vay ngân hàng (bội số 10 tr, lãi ${ratePct()}%/tháng) để trả. ${ecoOn()?'Muốn bán tài sản thay vì vay thì để lúc này qua, sang đầu lượt sau dùng quyền tự bán.':'Tài sản chỉ được bán khi có thẻ cho phép hoặc khi phá sản.'}</p>
  <div class="facts"><div><span>Khoản vay</span><b>${fmt(ln)}</b></div><div><span>Chi phí tăng thêm mỗi tháng</span><b class="neg">+${fmt(loanCost(ln))}</b></div></div>
- <div class="btns"><button class="btn warn" onclick="${on(()=>{borrow(p,ln);p.cash-=amt;log(`${p.name} trả ${fmt(amt)}: ${reason}`);MR=null;if(then)then();render()})}">Vay ${fmt(ln)} và trả</button></div>`}
+ <div class="btns"><button class="btn warn" onclick="${on(()=>{if(!borrow(p,ln))return;p.cash-=amt;log(`${p.name} trả ${fmt(amt)}: ${reason}`);MR=null;if(then)then();render()})}">Vay ${fmt(ln)} và trả</button></div>`}
 
 /* ---------- phá sản (luật: chỉ khi ngày lương âm mà không đủ tiền) ---------- */
 function bankOptions(p){const o=[];
@@ -935,11 +947,11 @@ function resolveSquare(p){if(p.fast)return resolveFast(p);
  else if(t==='tuthien'){SFX.bell();openModal(mCharity)}
  else if(t==='embe'){SFX.baby();const had=p.children;if(p.children<3){p.children++;log(`${p.name} đón thêm một em bé (${p.children} con)`)}openModal(()=>mBaby(p,had))}
  else if(t==='matviec'){SFX.sad();openModal(mFired)}
- else openModal(()=>info('envelope','Ngày lương','pay',`${esc(p.name)} dừng đúng ô Ngày lương và đã nhận dòng tiền tháng này (${fmt(cashflow(p))}).`,'Vòng Lương'))}
+ else openModal(()=>info('envelope','Ngày lương','pay',`${esc(p.name)} dừng đúng ô Ngày lương và đã nhận dòng tiền tháng này (${fmt(S.lastPay!=null?S.lastPay:cashflow(p))}).`,'Vòng Lương'))}
 
 function mOpp(){const p=cur();return `${head('bulb','Cơ hội đầu tư','small','Ô Cơ hội')}
  <p>Chọn một loại thẻ. Thẻ hết hiệu lực khi người tiếp theo đi.</p>
- <div class="facts"><div><span>Cơ hội nhỏ</span><b>Vốn tối đa 50 tr</b><br><small class="muted">cổ phiếu, căn hộ nhỏ, đất nền, kinh doanh nhỏ, vàng</small></div><div><span>Cơ hội lớn</span><b>Vốn từ 60 tr</b><br><small class="muted">khu trọ, chung cư mini, homestay, doanh nghiệp</small></div></div>
+ ${ecoOn()&&ecoP().deal!==1?`<p class="muted">Pha ${ecoP().n}: thẻ tài sản ${ecoP().deal>1?'đắt hơn':'rẻ hơn'} ${Math.round(Math.abs(ecoP().deal-1)*100)}%, nên vốn thực tế có thể ${ecoP().deal>1?'cao':'thấp'} hơn mức ghi dưới đây.</p>`:''}<div class="facts"><div><span>Cơ hội nhỏ</span><b>Vốn tối đa 50 tr</b><br><small class="muted">cổ phiếu, căn hộ nhỏ, đất nền, kinh doanh nhỏ, vàng</small></div><div><span>Cơ hội lớn</span><b>Vốn từ 60 tr</b><br><small class="muted">khu trọ, chung cư mini, homestay, doanh nghiệp</small></div></div>
  <p class="muted">Tiền mặt của ${esc(p.name)}: <b>${fmt(p.cash)}</b>. Có thể vay ngân hàng nếu thiếu.</p>
  <div class="btns"><button class="btn" onclick="${on(()=>drawDeal('small'))}">Rút Cơ hội nhỏ</button><button class="btn" style="background:#0c3c33" onclick="${on(()=>drawDeal('big'))}">Rút Cơ hội lớn</button></div>`}
 function drawDeal(kind){const p=cur();S.offer=null;S.nope=[];const c=ecoDeal((kind==='small'?SMALL:BIG)[draw(kind)]);S.dealN=['stock','split','gold'].includes(c.t)?null:c.n;
@@ -1269,7 +1281,7 @@ function turnPanel(){const p=cur();const prof=PROFS.find(x=>x.id===p.prof);
   b=opts.map(n=>`<button class="btn lg" onclick="${on(()=>rollDice(n))}">${ui('dice')} ${opts.length>1?`${n} xúc xắc`:`Tung ${n} xúc xắc`}</button>`).join('')}
  else if(S.phase==='end')b=`<button class="btn lg" onclick="${on(endTurn)}">Kết thúc lượt ${ui('arrow')}</button>`;
  else if(S.phase==='resolving'&&!MR)b=`<button class="btn lg" onclick="${on(finish)}">Tiếp tục</button>`;
- else b='<span class="muted">Quân cờ đang di chuyển…</span>';
+ else b=`<span class="muted">${S.phase==='moving'?'Quân cờ đang di chuyển…':'Đang xử lý ô…'}</span>`;
  const ready=!p.fast&&passive(p)>totalExp(p);
  const notes=[];
  if(S.msg)notes.push(['box',S.msg]);
@@ -1338,7 +1350,7 @@ function mNewGame(){return `${head('alert','Bắt đầu ván mới?','info')}<p
 function setupHTML(){const saved=loadSaved();
  const profRows=PROFS.map(P=>{const p=mkPlayer('',COLORS[0],P.id,DREAMS[0]);return `<tr><td>${ic(P.ic,'')}${P.name}</td><td>${fmt(P.salary)}</td><td>${fmt(totalExp(p))}</td><td class="pos">${fmt(cashflow(p))}</td><td>${fmt(P.save)}</td><td>${fmt(p.cash)}</td><td>${fmt(P.child)}</td></tr>`}).join('');
  return `<div class="setup"><div class="hero"><div><h1>Thoát Vòng Lương</h1><p>Trò chơi bàn cờ tài chính: dùng lương mua tài sản, xây thu nhập thụ động lớn hơn chi phí để thoát vòng chạy lương, rồi chạm tới giấc mơ. Chơi chung trên một máy hoặc online, 1–6 người.</p></div><div class="pawns">${['bs','tx','ca','pc','gv'].map((j,i)=>avx(j,i,'','full')).join('')}</div></div>
- ${saved&&saved.players?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span><b>Có ván đang chơi dở</b> · lượt ${saved.turn} · ${saved.players.map(p=>esc(p.name)).join(', ')}</span><button class="btn" onclick="${on(()=>{S=saved;if(!['roll','end','over'].includes(S.phase))S.phase='end';MR=null;boardBuilt=false;render()})}">Chơi tiếp</button></div>`:''}
+ ${saved&&saved.players?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span><b>Có ván đang chơi dở</b> · lượt ${saved.turn} · ${saved.players.map(p=>esc(p.name)).join(', ')}</span><button class="btn" onclick="${on(()=>{S=saved;resumeFix();boardBuilt=false;render()})}">Chơi tiếp</button></div>`:''}
  <div class="card"><label class="ecoopt"><input type="checkbox" ${ECO_SET?'checked':''} onchange="setEco(this.checked)"><span><b>Luật Chu Kỳ Kinh Tế</b> (luật thêm, áp dụng cho ván mới và phòng online do bạn tạo)<br><small class="muted">Kinh tế xoay 4 pha Tăng trưởng → Đỉnh → Suy thoái → Phục hồi. Mỗi pha kéo dài 2 đến 5 vòng: sau 2 vòng, ai vào ô Thị trường thì đổi pha; đủ 5 vòng thì tự đổi. Suy thoái: lãi vay 15%, nhà cho thuê có thể trống phòng, tài sản giảm giá 30%. Mỗi lượt được tự bán 1 tài sản theo giá của pha, không cần chờ thẻ. Bỏ chọn để chơi theo luật gốc.</small></span></label></div>
  ${NET.card()}
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h4 style="margin:0">Chơi chung một máy</h4><label>Số người <select id="np" onchange="${on(()=>{SETUP_NAMES=range(SETUP_N).map(i=>$('#pn'+i).value);SETUP_N=+$('#np').value;render()})}">${[1,2,3,4,5,6].map(n=>`<option ${n===SETUP_N?'selected':''}>${n}</option>`).join('')}</select></label></div>
@@ -1374,7 +1386,7 @@ function mRules(){return `${head('book','Luật chơi','info','Thoát Vòng Lư�
 <li><b>Phục hồi</b>: lãi vay về 10%/tháng. Thẻ tài sản mới còn giảm giá 10%.</li>
 <li>Tăng giảm giá tính trên cả giá và tiền trả trước, dòng tiền của thẻ giữ nguyên. Cổ phiếu và vàng không đổi theo chu kỳ.</li>
 <li><b>Quyền tự bán</b>: trong lượt của mình (lúc chưa tung xúc xắc hoặc lúc chờ kết thúc lượt), mỗi người trên Vòng Lương được bán <b>1 tài sản</b> mà không cần thẻ, bằng nút bán trong mục Tài sản của Báo cáo tài chính. Giá bán tính theo pha: Đỉnh đúng giá gốc, Tăng trưởng 90%, Phục hồi 80%, Suy thoái 70% giá gốc. Tiền bán trả hết nợ thế chấp của tài sản đó, phần còn lại về tiền mặt. Nếu giá bán thấp hơn nợ thế chấp thì chưa bán được, phải chờ pha tốt hơn hoặc chờ thẻ Thị trường.</li>
-<li>Ngày lương bị hụt vì trống phòng mà không đủ tiền mặt thì phải vay ngân hàng để bù.</li></ul>
+<li>Ngày lương bị hụt vì trống phòng mà không đủ tiền mặt thì phải vay ngân hàng để bù. Riêng người vốn đã có dòng tiền âm mà không đủ tiền trả thì phá sản như luật gốc.</li></ul>
 <h3>Phá sản</h3><ul><li>Xảy ra khi tới Ngày lương, dòng tiền âm và không đủ tiền mặt để trả.</li><li>Bán tài sản cho ngân hàng với giá 1/2 tiền trả trước, dùng tiền trả bớt nợ cho tới khi dòng tiền dương, rồi mất 3 lượt.</li><li>Bán hết mà vẫn âm: ngân hàng xoá 1/2 nợ xe, thẻ tín dụng, mua sắm (và 1/2 khoản trả). Vẫn âm thì rời cuộc chơi.</li></ul>
 <h3>Thoát Vòng Lương</h3><ul><li>Ở <b>đầu lượt</b>, nếu thu nhập thụ động lớn hơn tổng chi phí, bạn lên Đường Cao Tốc.</li><li><b>Thu nhập Ngày dòng tiền = thu nhập thụ động × 100</b>, nhận ngay một lần khi vào; giữ tiền mặt đang có. Báo cáo tài chính Vòng Lương không còn áp dụng.</li></ul>
 <h3>Đường Cao Tốc</h3><ul><li>Tung 2 xúc xắc. Không còn thẻ Cơ hội, Thị trường, Chi tiêu vặt.</li>
@@ -1417,6 +1429,7 @@ function render(){ACTS=[];REG='s';const app=$('#app');
   if(!LM)NET.raw(box);
   if((box.querySelector('.mhead h2')||{}).textContent===t0)Object.keys(keep).forEach(k=>{const e=box.querySelector('#'+k);if(e)e.value=keep[k]});
   box.querySelectorAll('input.qty').forEach(qtyCalc);hydrate(box);
+   if(LM){const h=box.querySelector('.mhead');if(h)h.insertAdjacentHTML('beforeend','<button class="mx" aria-label="Đóng" onclick="closeLM()">✕</button>')}
   show=NET.live()?NET.gate(box):true}
  else NET.bar();
  $('#modal').classList.toggle('hidden',!show);lockScroll(show);
