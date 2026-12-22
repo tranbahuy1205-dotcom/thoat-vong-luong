@@ -1437,5 +1437,32 @@ function render(){ACTS=[];REG='s';const app=$('#app');
  if(S)save()}
 render();loadPho();
 </script>
+<script>
+/* Tự cập nhật: game cài trên điện thoại thường mở sẵn nhiều ngày. Cứ mở lại app (và 5 phút một lần)
+   là hỏi máy chủ xem file game đã đổi chưa; đổi rồi thì tự tải lại. Không tải lại khi đang trong ván,
+   đang ở phòng online hoặc vừa gõ tên người chơi. Mỗi bản mới chỉ tự tải lại một lần. */
+(()=>{
+ const mine=Date.parse(document.lastModified)||0;
+ if(!mine||!/^https?:$/.test(location.protocol))return;
+ let moi=0,go=0,hoi=0,cho=0;
+ const ban=()=>{try{if(S)return true}catch(e){}try{if(NET.role!=='off')return true}catch(e){}return Date.now()-go<600000};
+ function tai(){if(!moi)return;clearTimeout(cho);if(ban()){cho=setTimeout(tai,30000);return}location.reload()}
+ async function xem(ep){
+  if(moi)return tai();
+  if(document.hidden||(!ep&&Date.now()-hoi<20000))return;hoi=Date.now();
+  try{
+   const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});if(!r.ok)return;
+   const srv=Date.parse(r.headers.get('Last-Modified')||'')||0;
+   if(srv-mine<=2000)return;
+   try{if(sessionStorage.getItem('tvl-capnhat')===String(srv))return;sessionStorage.setItem('tvl-capnhat',String(srv))}catch(e){return}
+   moi=srv;tai();
+  }catch(e){}
+ }
+ document.addEventListener('input',e=>{const t=e.target;if(t&&/^(text|)$/.test(t.type||'')||t&&t.tagName==='TEXTAREA')go=Date.now()},true);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)xem()});
+ addEventListener('pageshow',()=>xem());addEventListener('focus',()=>xem());addEventListener('online',()=>xem());
+ setInterval(()=>xem(),300000);xem(true);
+})();
+</script>
 </body>
 </html>
