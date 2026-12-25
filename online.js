@@ -114,7 +114,8 @@ function hostCmd(seat,m){
  /* từ chối mua: người được chào bấm, không cần tới lượt; chỉ nhận nếu đúng giá đang chào */
  if(m.c==='nope'){if(!animating&&S.phase!=='over'&&S.offer!=null&&m.f===S.offer)declineDeal(seat);return}
  if(seat!==S.cur||animating||S.phase==='over')return;const p=cur();
- if(m.c==='roll'){if(S.phase!=='roll'||MR)return;const o=p.fast?(p.ftChar?[1,2,3]:[2]):(p.charity>0?[1,2]:[1]);if(o.includes(m.n))rollDice(m.n)}
+ if(m.c==='jointbuyout'){if(typeof jointBuyoutAsk==='function')jointBuyoutAsk(p,m.id)}
+ else if(m.c==='roll'){if(S.phase!=='roll'||MR)return;const o=p.fast?(p.ftChar?[1,2,3]:[2]):(p.charity>0?[1,2]:[1]);if(o.includes(m.n))rollDice(m.n)}
  else if(m.c==='end'){if(!MR)endTurn()}
  else if(m.c==='finish'){if(S.phase==='resolving'&&!MR)finish()}
  else{if(MR||!['roll','end'].includes(S.phase)||p.fast||p.out)return;
