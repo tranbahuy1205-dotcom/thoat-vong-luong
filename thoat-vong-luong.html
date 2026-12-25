@@ -1043,10 +1043,15 @@ function mAsset(c,kind){const p=cur();const mort=c.price-c.down;const need=Math.
  ${c.eco?`<div class="ecoflip" style="--ec:${ecoP().c}"><small>Luật Chu Kỳ Kinh Tế · đang ${ecoP().n}</small><div>Thẻ này ${c.eco<1?'giảm':'đắt hơn'} <b>${Math.round(Math.abs(c.eco-1)*100)}%</b> so với giá gốc ${fmt(c.base)}. Dòng tiền mỗi tháng giữ nguyên.</div></div>`:''}
  <p class="muted">${esc(p.name)} có ${fmt(p.cash)}${need?`, thiếu ${fmt(need)}: sẽ vay ${fmt(ln)} (thêm ${fmt(loanCost(ln))}/tháng)`:''}. </p><div class="eff${cfAfter<cashflow(p)?' bad':''}">Mua xong, mỗi tháng ${esc(p.name)} còn<b><span class="muted">${fmt(cashflow(p))}</span> → <span class="${cfAfter<cashflow(p)?'neg':'pos'}">${fmt(cfAfter)}</span></b></div>
  <div class="btns"><button class="btn" onclick="${on(()=>{if(buyAsset(p,c))finish()})}">${esc(p.name)} ${need?`vay ${fmt(ln)} rồi mua`:'mua'}</button><button class="btn ghost" onclick="${on(finish)}">Không ai mua, bỏ thẻ</button></div>
- ${jointBuyOptions(p,c,kind,others)}
- ${others.length?`<div class="box sellcard"><h4>Hoặc bán thẻ này cho người chơi khác</h4><small class="muted">Người rút thẻ có quyền bán lại thẻ. Mọi người thoả thuận giá, người mua trả ${esc(p.name)} giá đó, rồi tự trả khoản trả trước ${fmt(c.down)} để nhận tài sản (thiếu thì vay ngân hàng).</small>
- <div class="row"><span>${NET.live()?'Giá bán thẻ':'Giá bán thẻ đã thoả thuận'}: <input id="tfee" type="number" min="0" step="1" value="${NET.live()&&S.offer!=null?S.offer/1000:0}" style="width:72px"> tr</span>${NET.live()?`<button class="btn sm ghost" onclick="${on(()=>{const f=Math.round(iv('tfee'))*1000;if(f!==S.offer)S.nope=[];S.offer=f;log(`${p.name} chào bán thẻ ${c.n} giá ${fmt(S.offer)}`);render()})}">Chào bán giá này</button>`:''}</div>
- ${others.map(o=>{const nd=Math.max(0,c.down-o.q.cash);return `<div class="row"><span>${dot(o.q)} <b>${esc(o.q.name)}</b><br><small class="muted">tiền mặt ${fmt(o.q.cash)} · dòng tiền ${fmt(cashflow(o.q))}/tháng${nd?` · sẽ vay thêm khoảng ${fmt(Math.ceil(nd/LOAN_UNIT)*LOAN_UNIT)}`:''}</small></span>${NET.live()&&S.offer==null?'<small class="muted">chờ chào giá</small>':(S.nope||[]).includes(o.i)?`<span class="ans"><span class="nope-tag">Đã từ chối mua</span>${NET.live()?'':`<button class="btn xs ghost" onclick="nopeDeal(${o.i})">Đổi ý</button>`}</span>`:`<span class="ans"><button class="btn sm" style="background:${o.q.color}" onclick="${ons(o.i,()=>transferDeal(p,c,o.i))}">${esc(o.q.name)} mua thẻ${NET.live()?' giá '+fmt(S.offer):''}</button><button class="btn sm ghost" onclick="nopeDeal(${o.i})">Từ chối mua</button></span>`}</div>`}).join('')}${allNope(others)?`<div class="note">${ic('alert','ic')}<span>Mọi người đều từ chối mua thẻ này. ${NET.live()?`${esc(p.name)} có thể chào giá khác, tự mua hoặc bỏ thẻ.`:`${esc(p.name)} có thể tự mua hoặc bỏ thẻ.`}</span></div>`:''}</div>`:''}`}
+ ${others.length?`<div class="btns"><button class="btn" onclick="${on(()=>openModal(()=>mCardSale(p,c,kind,others)))}">Chào bán thẻ</button>
+ ${jointBuyOptions(p,c,kind,others)}</div>`:''}`}
+function mCardSale(p,c,kind,others){
+ return `${head('bulb','Chào bán thẻ',kind,esc(c.n))}
+ <p>Người mua trả phí cho ${esc(p.name)}, sau đó trả trước ${fmt(c.down)} để nhận tài sản có dòng tiền ${fmt(c.cf)}/tháng.</p>
+ <div class="box sellcard">
+ <div class="row"><span>Giá bán thẻ: <input id="tfee" type="number" min="0" step="1" value="${S.offer!=null?S.offer/1000:0}" style="width:72px"> tr</span><button class="btn sm" onclick="${on(()=>{const f=Math.round(iv('tfee'))*1000;if(f!==S.offer)S.nope=[];S.offer=f;log(`${p.name} chào bán thẻ ${c.n} giá ${fmt(S.offer)}`);render()})}">Chào bán giá này</button></div>
+ ${others.map(o=>{const nd=Math.max(0,c.down-o.q.cash);return `<div class="row"><span>${dot(o.q)} <b>${esc(o.q.name)}</b><br><small class="muted">tiền mặt ${fmt(o.q.cash)} · dòng tiền ${fmt(cashflow(o.q))}/tháng${nd?` · sẽ vay thêm khoảng ${fmt(Math.ceil(nd/LOAN_UNIT)*LOAN_UNIT)}`:''}</small></span>${S.offer==null?'<small class="muted">chờ chào giá</small>':(S.nope||[]).includes(o.i)?`<span class="ans"><span class="nope-tag">Đã từ chối mua</span>${NET.live()?'':`<button class="btn xs ghost" onclick="nopeDeal(${o.i})">Đổi ý</button>`}</span>`:`<span class="ans"><button class="btn sm" style="background:${o.q.color}" onclick="${ons(o.i,()=>transferDeal(p,c,o.i))}">${esc(o.q.name)} mua thẻ giá ${fmt(S.offer)}</button><button class="btn sm ghost" onclick="nopeDeal(${o.i})">Từ chối mua</button></span>`}</div>`}).join('')}</div>
+ <div class="btns"><button class="btn ghost" onclick="${on(()=>{S.offer=null;S.nope=[];openModal(()=>mAsset(c,kind))})}">Quay lại thẻ cơ hội</button></div>`}
 /* từ chối mua thẻ được chào bán */
 function allNope(others){const l=others.filter(o=>!NET.isOff(o.i));return l.length>0&&l.every(o=>(S.nope||[]).includes(o.i))}
 function nopeDeal(i){if(NET.cmd('nope',{f:S.offer}))return;declineDeal(i)}
@@ -1056,7 +1061,7 @@ function declineDeal(i){const q=S.players[i];if(!q||!MR||S.dealN==null||S.phase!
 function buyAsset(p,c){if(p.cash<c.down){const ln=Math.ceil((c.down-p.cash)/LOAN_UNIT)*LOAN_UNIT;if(!borrow(p,ln))return false}
  p.cash-=c.down;SFX.buy();p.props.push({id:uid(),n:c.n,k:c.k,type:c.type,price:c.price,base:c.base||c.price,down:c.down,mort:c.price-c.down,cf:c.cf,units:c.units||0});
  log(`${p.name} mua ${c.n}: trả trước ${fmt(c.down)}, dòng tiền ${fmt(c.cf)}/tháng`);return true}
-function transferDeal(p,c,idx){const q=S.players[idx];SFX.sell();const fee=NET.live()?(S.offer||0):Math.round(iv('tfee'))*1000;const total=c.down+fee;
+function transferDeal(p,c,idx){const q=S.players[idx];SFX.sell();const fee=S.offer;const total=c.down+fee;
  if(q.cash<total){const ln=Math.ceil((total-q.cash)/LOAN_UNIT)*LOAN_UNIT;if(!borrow(q,ln))return}
  q.cash-=fee;p.cash+=fee;buyAsset(q,c);if(fee){log(`${q.name} trả ${p.name} ${fmt(fee)} để mua lại thẻ`);SFX.party(S.players.indexOf(p),fee,fee,4)}finish()}
 
@@ -1076,7 +1081,7 @@ function jointBuyOptions(p,c,kind,others){
  if(!S.coop||c.k!=='re'||c.down<2)return '';
  const partners=others.filter(({i,q})=>coopPlayer(i)&&q.cash>0&&p.cash>0&&p.cash+q.cash>=c.down);
  if(!partners.length)return '';
- return `<div class="btns"><button class="btn" onclick="${on(()=>openModal(()=>mJointProposal(p,c,kind,partners)))}">Góp vốn chung</button></div>`;
+ return `<button class="btn" onclick="${on(()=>openModal(()=>mJointProposal(p,c,kind,partners)))}">Góp vốn chung</button>`;
 }
 function mJointProposal(p,c,kind,partners){
  const bestCash=Math.max(...partners.map(({q})=>q.cash));
