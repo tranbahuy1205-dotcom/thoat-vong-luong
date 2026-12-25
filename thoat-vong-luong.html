@@ -1076,12 +1076,15 @@ function jointBuyOptions(p,c,kind,others){
  if(!S.coop||c.k!=='re'||c.down<2)return '';
  const partners=others.filter(({i,q})=>coopPlayer(i)&&q.cash>0&&p.cash>0&&p.cash+q.cash>=c.down);
  if(!partners.length)return '';
+ return `<div class="btns"><button class="btn" onclick="${on(()=>openModal(()=>mJointProposal(p,c,kind,partners)))}">Góp vốn chung</button></div>`;
+}
+function mJointProposal(p,c,kind,partners){
  const bestCash=Math.max(...partners.map(({q})=>q.cash));
  const suggested=Math.min(c.down-1,bestCash,Math.max(c.down-p.cash,Math.ceil(c.down/2)));
- return `<div class="box"><h4>Góp vốn mua chung</h4><p class="muted">Chốt số tiền và tỷ lệ sở hữu. Hai bên dùng tiền mặt và nhận dòng tiền theo tỷ lệ ngay khi mua.</p>
+ return `${head('house','Góp vốn chung',kind,esc(c.n))}<p>Vốn cần góp: <b>${coopMoney(c.down)}</b>. Nhập phần tiền và tỷ lệ sở hữu của người được mời, rồi gửi đề xuất cho họ.</p><div class="box">
  <div class="row"><span>Người được mời góp <input id="jointCash" type="number" min="0.001" step="0.001" value="${suggested/1000}" aria-label="Vốn người được mời góp (triệu đồng)"> tr</span>
  <span>Nhận <input id="jointPct" type="number" min="1" max="99" step="1" value="50" aria-label="Phần trăm sở hữu của người được mời"> %</span></div>
- ${partners.map(({i,q})=>`<div class="row"><span>${dot(q)} <b>${esc(q.name)}</b> · ${fmt(q.cash)}</span><button class="btn sm ghost" onclick="${on(()=>offerJointBuy(p,c,kind,i))}">Mời góp vốn</button></div>`).join('')}</div>`;
+ ${partners.map(({i,q})=>`<div class="row"><span>${dot(q)} <b>${esc(q.name)}</b> · ${fmt(q.cash)}</span><button class="btn sm ghost" onclick="${on(()=>offerJointBuy(p,c,kind,i))}">Gửi đề xuất cho ${esc(q.name)}</button></div>`).join('')}</div><div class="btns"><button class="btn ghost" onclick="${on(()=>openModal(()=>mAsset(c,kind)))}">Quay lại thẻ cơ hội</button></div>`;
 }
 function offerJointBuy(p,c,kind,i){
  const q=S.players[i],contribution=Math.round(iv('jointCash')*1000),pct=iv('jointPct');
