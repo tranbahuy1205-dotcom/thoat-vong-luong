@@ -122,7 +122,8 @@ function hostCmd(seat,m){
   if(m.c==='borrow'){if(borrow(p,amt))render()}
   else if(m.c==='repay')repay(p,amt);
   else if(m.c==='payoff'){const d=p.debts.find(x=>x.k===m.d);if(d)payoff(p,d)}
-  else if(m.c==='ecosell'){if(typeof ecoSellAsk==='function')ecoSellAsk(p,m.id)}}}
+  else if(m.c==='ecosell'){if(typeof ecoSellAsk==='function')ecoSellAsk(p,m.id)}
+  else if(m.c==='cooprepair'){if(typeof coopRepairAsk==='function')coopRepairAsk(p,m.id)}}}
 function startOnline(){if(N.role!=='host'||N.seats.length<2)return;N.phase='game';N.screen=null;N.lost=false;lastSent='';castRid=-1;N.peek='';
  buildGame(N.seats.map(s=>({name:s.name,prof:s.prof,dream:s.dream})))}
 function toLobby(){N.phase='lobby';N.screen='lobby';N.modal=null;rawModal='';lastSent='';S=null;MR=null;LM=null;boardBuilt=false;
@@ -320,7 +321,8 @@ N.html=()=>{const f=N.form,err=N.err?`<p class="neterr" role="alert">${esc(N.err
   <p class="muted" style="word-break:break-all">${esc(link())}<br>Link không chứa mật khẩu. Gửi mật khẩu riêng cho người chơi.</p></div>
  <div class="card"><h4>Người chơi (${N.seats.length}/6)</h4>${N.seats.map((s,i)=>`<div class="row netseat"><span>${pawnSVG(COLORS[i],i+1)}<b>${esc(s.name)}</b>${i===N.seat?' <em>bạn</em>':''}${i===0?' <em>chủ phòng</em>':''}</span><span class="muted">${s.prof==='rand'?'Nghề ngẫu nhiên':esc((PROFS.find(p=>p.id===s.prof)||{}).name)}${host&&i?` <button class="btn xs ghost" onclick="NET.kick(${i})">Mời ra</button>`:''}</span></div>`).join('')}
   <div class="netform" style="margin-top:10px"><label>Nghề của bạn${selProf(me.prof,'nl_prof','onchange="NET.prefs()"')}</label><label>Giấc mơ của bạn${selDream(me.dream,'nl_dream','onchange="NET.prefs()"')}</label></div>
-  <div class="btns">${host?`<button class="btn" ${N.seats.length<2?'disabled':''} onclick="NET.start()">Bắt đầu ván</button>`:'<span class="muted" style="align-self:center">Đang chờ chủ phòng bắt đầu…</span>'}<button class="btn ghost" onclick="NET.leave()">${host?'Đóng phòng':'Rời phòng'}</button></div>
+  ${host?coopOption():''}
+ <div class="btns">${host?`<button class="btn" ${N.seats.length<2?'disabled':''} onclick="NET.start()">Bắt đầu ván</button>`:'<span class="muted" style="align-self:center">Đang chờ chủ phòng bắt đầu…</span>'}<button class="btn ghost" onclick="NET.leave()">${host?'Đóng phòng':'Rời phòng'}</button></div>
   ${host?`<p class="muted">${N.seats.length<2?'Cần ít nhất 2 người để bắt đầu. ':''}Ván chạy trên máy bạn: giữ trang này mở và đừng khoá màn hình trong lúc chơi.</p>`:''}</div>`)};
 N.leaveWait=()=>{const c=N.role==='client';N.leave();N.screen=c?'join':null;render()};
 /* bảng "Phòng" trong lúc chơi */
