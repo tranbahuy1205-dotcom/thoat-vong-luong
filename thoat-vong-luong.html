@@ -882,7 +882,7 @@ const ecoCanSell=p=>ecoOn()&&p===cur()&&!p.fast&&!p.out&&!p.bk&&!MR&&(S.phase===
 function ecoSellAsk(p,id){if(NET.cmd('ecosell',{id}))return;if(!ecoCanSell(p))return;
  if(S.ecoSold){toast('Mỗi lượt chỉ được tự bán 1 tài sản.');return}
  const a=p.props.find(x=>x.id===id);if(!a)return;
- if(a.share){
+ if(a.share&&!a.share.bank){
   const owners=jointOwners(a),price=ecoPrice(jointWhole(a));
   if(!jointReady(owners)||jointNet(owners,price)<0)return;
   return confirmJointSale(a,price,closeM,()=>{S.ecoSold=true;closeM()});
@@ -892,7 +892,7 @@ function ecoSellAsk(p,id){if(NET.cmd('ecosell',{id}))return;if(!ecoCanSell(p))re
 /* dòng nút bán dưới từng tài sản trong Báo cáo tài chính của người đang tới lượt */
 function ecoSellRow(p,a){const net=ecoPrice(a)-a.mort,k=Math.round(ecoP().mkt*100);
  if(S.ecoSold)return `<div class="l3"><small class="muted">Lượt này đã tự bán 1 tài sản.</small></div>`;
- if(a.share){
+ if(a.share&&!a.share.bank){
   const owners=jointOwners(a),price=ecoPrice(jointWhole(a));
   if(!jointReady(owners))return '';
   if(jointNet(owners,price)<0)return '<div class="l3"><small class="muted">Giá bán cả căn thấp hơn nợ thế chấp.</small></div>';
@@ -920,23 +920,143 @@ function mShort(p,amt,reason,then){const lack=amt-p.cash;const ln=Math.ceil(lack
 
 /* ---------- phá sản (luật: chỉ khi ngày lương âm mà không đủ tiền) ---------- */
 function bankOptions(p){const o=[];
- p.props.filter(a=>!a.share).forEach(a=>o.push({l:a.n,v:Math.floor(a.down/2),cf:a.cf,f:()=>{p.props=p.props.filter(x=>x.id!==a.id)}}));
+ p.props.forEach(a=>o.push({l:a.n,asset:a,v:Math.floor(a.down/2),cf:a.cf}));
  Object.entries(p.stocks).forEach(([s,h])=>o.push({l:`${h.qty} cổ phiếu ${s}`,v:Math.floor(h.cost/2),cf:h.qty*(STOCKS[s].div||0),f:()=>{delete p.stocks[s]}}));
  if(p.gold.qty)o.push({l:`${p.gold.qty} chỉ vàng`,v:Math.floor(p.gold.cost/2),cf:0,f:()=>{p.gold={qty:0,cost:0}}});
  return o}
-function startBankruptcy(p,owed){SFX.alarm();p.bk={halved:false,owed};log(`${p.name} không đủ tiền trả ngày lương âm ${fmt(owed)}: PHÁ SẢN, phải tái cấu trúc.`);openModal(()=>mBankrupt(p))}
+function restartCareer(p){
+ if(p.restarted||!p.bk?.halved||bankOptions(p).length||cashflow(p)>0)return;
+ const job=PROFS[ri(PROFS.length)],fresh=mkPlayer(p.name,p.color,job.id,p.dream);
+ fresh.cash=Math.floor(fresh.cash/2);
+ Object.assign(p,fresh,{skip:2,restarted:true});
+ delete p.bk;
+ log(`${p.name} làm lại với nghề ${job.name}, ${fmt(p.cash)} và mất 2 lượt.`);
+ finish();
+}
+const bidders=p=>S.players.map((q,i)=>({q,i})).filter(({q,i})=>q!==p&&coopPlayer(i)&&q.cash>0);
+function timedDecision(p,seconds,view,expire){
+ const deadline=Date.now()+seconds*1000;
+ const active=()=>S&&cur()===p&&p.bk&&MR===show&&S.phase==='resolving';
+ const show=()=>view(fn=>()=>{
+  if(!active())return;
+  if(Date.now()>=deadline)return expire();
+  fn();
+ },`<b class="neg" data-countdown="${deadline}">${Math.max(0,Math.ceil((deadline-Date.now())/1000))} giây</b>`);
+ openModal(show);
+ setTimeout(()=>{if(active())expire()},seconds*1000);
+}
+setInterval(()=>{
+ const clock=document.querySelector('#modalBox [data-countdown]');
+ if(clock)clock.textContent=Math.max(0,Math.ceil((Number(clock.dataset.countdown)-Date.now())/1000))+' giây';
+},500);
+function startBankruptcy(p,owed){
+ SFX.alarm();S.offer=null;S.dealN=null;p.bk={halved:false,owed};
+ log(`${p.name} thiếu ${fmt(owed-p.cash)} để thanh toán ngày lương.`);
+ const restructure=()=>openModal(()=>mBankrupt(p));
+ const assets=p.props.filter(a=>!a.share);
+ const gap=owed-p.cash;
+ if(!assets.length||!bidders(p).some(o=>o.q.cash>=gap))return restructure();
+ let deal=null;
+ timedDecision(p,60,(guard,clock)=>{
+  const title=head('alert','Kêu gọi giải cứu','danger',esc(p.name))+
+   `<p>Còn ${clock} · Cần thêm ${coopMoney(gap)} để trả đủ ${coopMoney(owed)}. Giao dịch thành công sẽ trả ngay khoản thiếu và giữ lượt sau.</p>`;
+  const skip=`<button class="btn ghost" onclick="${on(guard(restructure))}">Chuyển sang tái cấu trúc</button>`;
+  if(!deal)return title+assets.map((a,j)=>`<div class="box"><b>${esc(a.n)}</b> · ${coopMoney(a.cf)}/tháng
+   <p>Cần <input id="need${j}" type="number" value="${gap/1000}" step="0.001"> tr · nhượng <input id="pct${j}" type="number" value="${a.k==='re'?40:100}" ${a.k==='re'?'':'disabled'}> %</p>
+   <button class="btn" onclick="${on(guard(()=>{
+    const price=Math.round(iv('need'+j)*1000),pct=a.k==='re'?iv('pct'+j):100;
+    if(price<gap||!Number.isInteger(pct)||pct<1||pct>100||!bidders(p).some(o=>o.q.cash>=price))return toast('Kiểm tra số tiền, khả năng chi trả và tỷ lệ 1–100%.');
+    deal={a,price,pct};render();
+   }))}">Gửi đề xuất cho cả bàn</button></div>`).join('')+skip;
+  const {a,price,pct,counter}=deal;
+  const declined=deal.declined??(deal.declined=new Set());
+  const cancel=()=>{deal=null;render()};
+  const accept=(q,i)=>{
+   if(!coopPlayer(i)||q.cash<price||!p.props.includes(a))return toast('Giao dịch không còn hợp lệ.');
+   q.cash-=price;p.cash+=price-owed;
+   if(pct===100){
+    p.props=p.props.filter(x=>x!==a);q.props.push({...a,down:price});
+   }else{
+    const common={group:uid(),name:a.n,base:a.base||a.price,firstPct:100-pct};
+    const part=second=>{
+     const share={...common,pct:second?pct:100-pct,second};
+     const result={...a,id:uid(),share,n:`${a.n} · phần ${share.pct}%`};
+     for(const k of ['price','base','mort','cf','down'])result[k]=propertyShare(a[k],share);
+     if(second)result.down=price;
+     return result;
+    };
+    p.props=p.props.map(x=>x===a?part(false):x);q.props.push(part(true));
+   }
+   delete p.bk;log(`${q.name} mua ${pct}% ${a.n} giá ${coopMoney(price)}. ${p.name} đã trả đủ ngày lương.`);finish();
+  };
+  return title+`<div class="box"><b>${esc(a.n)} · ${pct}% với giá ${coopMoney(price)}</b>
+   <p>Nhận ${coopMoney(a.cf-Math.round(a.cf*(100-pct)/100))}/tháng và gánh ${coopMoney(a.mort-Math.round(a.mort*(100-pct)/100))} thế chấp.</p>
+   ${counter?`<p>${esc(counter.q.name)} đề xuất lại</p><button class="btn" onclick="${on(guard(()=>accept(counter.q,counter.i)))}">Chấp nhận đề xuất</button>`:
+   bidders(p).map(({q,i})=>declined.has(i)?`<p>${esc(q.name)} đã từ chối.</p>`:`<div class="row"><b>${esc(q.name)}</b>
+   <button class="btn sm ghost" onclick="${ons(i,guard(()=>{declined.add(i);render()}))}">Từ chối</button>
+   <button class="btn sm" ${q.cash<price?'disabled':''} onclick="${ons(i,guard(()=>accept(q,i)))}">Đồng ý</button>
+   <span><input id="bid${i}" type="number" value="${price/1000}" step="0.001"> tr
+   <input id="part${i}" type="number" value="${pct}" ${a.k==='re'?'':'disabled'}> %
+   <button class="btn sm ghost" onclick="${ons(i,guard(()=>{
+    const cost=Math.round(iv('bid'+i)*1000),portion=a.k==='re'?iv('part'+i):100;
+    if(cost<gap||cost>q.cash||!Number.isInteger(portion)||portion<1||portion>100)return toast('Giá phải đủ bù thiếu hụt và tỷ lệ từ 1–100%.');
+    deal={a,price:cost,pct:portion,counter:{q,i}};render();
+   }))}">Đề xuất lại</button></span></div>`).join('')}
+   </div><div class="btns"><button class="btn ghost" onclick="${on(guard(cancel))}">Đổi đề xuất</button>${skip}</div>`;
+ },restructure);
+}
+function auctionAsset(p,a){
+ const floor=Math.floor(a.down/2);
+ const partner=a.share&&jointOwners(a).find(o=>o.q!==p);
+ const settle=(winner,price)=>{
+  if(!p.bk||!p.props.includes(a))return;
+  const q=winner?.q;
+  if(q&&(q.cash<price||q.out))return settle(null,floor);
+  p.cash+=price;p.props=p.props.filter(x=>x!==a);
+  if(q){
+   q.cash-=price;
+   if(partner&&partner.q===q){
+    const b=partner.a;
+    const whole={...jointWhole(b),price:a.price+b.price,mort:a.mort+b.mort,cf:a.cf+b.cf,down:b.down+price};
+    delete whole.share;q.props=q.props.map(x=>x===b?whole:x);
+   }else q.props.push({...a,down:price});
+  }else if(partner){
+   partner.a.share.bank=true;
+  }
+  log(`${q?q.name:'Ngân hàng'} mua ${a.n} của ${p.name} với giá ${coopMoney(price)}.`);
+  SFX.sell();openModal(()=>mBankrupt(p));
+ };
+ const title=head('house',esc(a.n),'market','Đấu giá tài sản')+
+  `<p>Ngân hàng trả ${coopMoney(floor)}. Người mua nhận ${coopMoney(a.cf)}/tháng và tiếp nhận ${coopMoney(a.mort)} nợ thế chấp.</p>`;
+ const start=()=>{
+  let best=floor,winner=null;
+  const close=()=>settle(winner,best);
+  if(!bidders(p).some(o=>o.q.cash>floor))return close();
+  timedDecision(p,30,(guard,clock)=>title+`<p>Chốt sau ${clock} · Cao nhất <b>${winner?esc(winner.q.name):'Ngân hàng'} · ${coopMoney(best)}</b></p>
+   ${bidders(p).map(o=>`<div class="row"><b>${esc(o.q.name)}</b><span><input type="number" id="auction${o.i}" value="${Math.min(best+1000,o.q.cash)/1000}" step="0.001"> tr
+   <button class="btn sm" ${o.q.cash<=best||winner?.q===o.q?'disabled':''} onclick="${ons(o.i,guard(()=>{
+    const price=Math.round(iv('auction'+o.i)*1000);
+    if(price<=best||price>o.q.cash||!coopPlayer(o.i))return toast('Cần trả cao hơn giá hiện tại và đủ tiền mặt.');
+    best=price;winner=o;render();
+   }))}">Trả giá</button></span></div>`).join('')}`,close);
+ };
+ if(!partner||!canTradeJoint(partner)||partner.q.cash<floor)return start();
+ timedDecision(p,20,(guard,clock)=>title+`<p>${esc(partner.q.name)} có quyền mua trước trong ${clock} với giá ${coopMoney(floor)}.</p>
+ <div class="btns"><button class="btn" onclick="${ons(partner.i,guard(()=>settle(partner,floor)))}">Mua phần còn lại</button>
+ <button class="btn ghost" onclick="${ons(partner.i,guard(start))}">Nhường quyền, mở đấu giá</button></div>`,start);
+}
 function mBankrupt(p){const cf=cashflow(p);const opts=bankOptions(p);const ok=cf>0;
  return `${head('alert','Phá sản: tái cấu trúc tài chính','danger',esc(p.name))}
  <p>Dòng tiền âm và không đủ tiền mặt trả ngày lương. Làm theo luật:</p>
- <ol class="bk"><li><b>Bán tài sản cho ngân hàng</b> với giá 1/2 tiền trả trước (ngân hàng nhận luôn khoản thế chấp).</li><li><b>Dùng tiền đó trả bớt nợ</b> cho tới khi dòng tiền hằng tháng dương.</li><li>Sau đó <b>mất 3 lượt</b>.</li><li>Nếu đã bán hết mà dòng tiền vẫn âm: ngân hàng xoá <b>1/2 nợ xe, thẻ tín dụng, mua sắm trả góp</b> (cùng 1/2 khoản trả hằng tháng). Nợ nhà và học phí giữ nguyên. Vẫn âm thì rời cuộc chơi.</li></ol>
+ <p>Chọn tài sản để đấu giá rồi dùng tiền trả bớt nợ đến khi dòng tiền dương. Nếu hết tài sản, bạn có thể xin giảm nợ tiêu dùng.</p>
  <div class="facts"><div><span>Tiền mặt</span><b>${fmt(p.cash)}</b></div><div><span>Dòng tiền mỗi tháng</span><b class="${ok?'pos':'neg'}">${fmt(cf)}</b></div></div>
- ${p.props.some(a=>a.share)?'<p class="muted">Nhà mua chung cần cả hai chủ đồng ý nên chỉ bán trong giao dịch tự nguyện.</p>':''}
- ${opts.length?`<div class="box"><h4>1. Bán cho ngân hàng</h4>${opts.map(o=>`<div class="row"><span>${esc(o.l)}<br>${sellImpact(p,o.cf)}</span><button class="btn sm ghost" onclick="${on(()=>{o.f();p.cash+=o.v;log(`${p.name} bán ${o.l} cho ngân hàng, nhận ${fmt(o.v)}`);render()})}">Bán, nhận ${fmt(o.v)}</button></div>`).join('')}</div>`:''}
+ ${opts.length?`<div class="box"><h4>1. Thanh lý tài sản</h4>${opts.map(o=>`<div class="row"><span>${esc(o.l)}<br>${sellImpact(p,o.cf)}</span><button class="btn sm ghost" onclick="${on(()=>{if(o.asset)return auctionAsset(p,o.asset);o.f();p.cash+=o.v;log(`${p.name} bán ${o.l} cho ngân hàng, nhận ${fmt(o.v)}`);render()})}">${o.asset?"Đấu giá từ ":"Bán, nhận "}${fmt(o.v)}</button></div>`).join('')}</div>`:''}
  <div class="box"><h4>2. Trả bớt nợ</h4>${p.debts.map(d=>`<div class="row"><span>${esc(d.name)}: ${fmt(d.bal)}<br><small class="muted">giảm chi phí ${fmt(d.pay)}/tháng</small></span><button class="btn sm ghost" ${p.cash<d.bal?'disabled':''} onclick="${on(()=>payoff(p,d))}">Trả hết</button></div>`).join('')}
  ${p.loan?`<div class="row"><span>Vay ngân hàng: ${fmt(p.loan)}<br><small class="muted">mỗi 10 tr trả bớt giảm ${fmt(loanCost(LOAN_UNIT))}/tháng</small></span><button class="btn sm ghost" ${p.cash<LOAN_UNIT?'disabled':''} onclick="${on(()=>{const a=Math.min(p.loan,Math.floor(p.cash/LOAN_UNIT)*LOAN_UNIT);repay(p,a)})}">Trả ${fmt(Math.min(p.loan,Math.floor(p.cash/LOAN_UNIT)*LOAN_UNIT))}</button></div>`:''}
  ${!p.debts.length&&!p.loan?'<p class="muted">Không còn khoản nợ nào.</p>':''}</div>
- <div class="btns">${ok?`<button class="btn" onclick="${on(()=>{p.skip=3;p.charity=0;delete p.bk;log(`${p.name} tái cấu trúc xong, dòng tiền ${fmt(cashflow(p))}/tháng, mất 3 lượt.`);finish()})}">Hoàn tất, chịu mất 3 lượt</button>`:''}
+ <div class="btns">${ok?`<button class="btn" onclick="${on(()=>{p.skip=2;p.charity=0;delete p.bk;log(`${p.name} tái cấu trúc xong, dòng tiền ${fmt(cashflow(p))}/tháng, mất 2 lượt.`);finish()})}">Hoàn tất, chịu mất 2 lượt</button>`:''}
  ${!ok&&!opts.length&&!p.bk.halved?`<button class="btn warn" onclick="${on(()=>{p.debts.forEach(d=>{if(['xe','the','ms'].includes(d.k)||d.k.startsWith('tg')){d.bal=Math.round(d.bal/2);d.pay=Math.round(d.pay/2)}});p.bk.halved=true;log(`Ngân hàng xoá 1/2 nợ xe, thẻ tín dụng, mua sắm của ${p.name}`);render()})}">Xin xoá 1/2 nợ tiêu dùng</button>`:''}
+ ${!ok&&!opts.length&&p.bk.halved&&!p.restarted?`<button class="btn" onclick="${on(()=>restartCareer(p))}">Làm lại cuộc đời · ½ tiền khởi đầu, mất 2 lượt</button>`:""}
  ${!ok&&!opts.length&&p.bk.halved?`<button class="btn warn" onclick="${on(()=>bankruptOut(p))}">Rời cuộc chơi</button>`:''}</div>`}
 function bankruptOut(p){SFX.sad();p.out=true;delete p.bk;log(`${p.name} phá sản hoàn toàn và rời cuộc chơi.`);
  openModal(()=>`${head('alert',esc(p.name)+' rời cuộc chơi','danger','Phá sản')}<p>Đã bán hết tài sản và được xoá một nửa nợ tiêu dùng nhưng dòng tiền vẫn âm. Bài học: <b>chi phí cố định cao + nợ tiêu dùng</b> là con đường nhanh nhất tới phá sản.</p><div class="btns"><button class="btn" onclick="${on(()=>{MR=null;nextPlayer()})}">Tiếp tục</button></div>`)}
@@ -1196,11 +1316,11 @@ function confirmJointSale(a,price,back,sold){
  <div class="btns">${[...new Set([...owners.map(o=>o.i),S.cur])].map(i=>`<button class="btn sm ghost" onclick="${ons(i,back)}">Hủy · ${esc(S.players[i].name)}</button>`).join('')}</div>`);
 }
 function jointBuyoutAvailable(p){
- return S.coop&&p===cur()&&canTradeJoint({q:p,i:S.cur})&&!MR&&['roll','end'].includes(S.phase)
+ return p===cur()&&canTradeJoint({q:p,i:S.cur})&&!MR&&['roll','end'].includes(S.phase)
   &&(!NET.live()||NET.role==='host'||NET.seat===S.cur);
 }
 function jointBuyoutRow(p,a){
- if(!a.share||!jointBuyoutAvailable(p)||NET.live()&&NET.seat!==S.cur)return '';
+ if(!a.share||a.share.bank||!jointBuyoutAvailable(p)||NET.live()&&NET.seat!==S.cur)return '';
  const owners=jointOwners(a);
  if(!jointReady(owners))return '<div class="l3"><small class="muted">Cần đủ hai chủ để giao dịch.</small></div>';
  return `<div class="l3"><button class="btn xs ghost" onclick="${on(()=>jointBuyoutAsk(p,a.id))}">Mua hoặc bán phần góp</button></div>`;
@@ -1246,13 +1366,13 @@ function sellImpact(q,cf){const a=passive(q),b=a-cf,ex=totalExp(q),pc=v=>ex>0?Ma
  ${cf?`<div><span>Thu nhập thụ động</span><b>${fmt(a)} → ${fmt(b)}</b></div><div><span>Tiến độ thoát</span><b>${pc(a)}% → ${pc(b)}%</b></div>`:''}</div>${a>ex&&b<=ex?'<small class="neg"><b>Bán xong sẽ không còn đủ điều kiện thoát Vòng Lương.</b></small>':''}`}
 const offerFor=(c,a)=>propertyShare(Math.round((c.unit?c.unit*a.units:c.price?c.price:Math.round((a.share?.base||a.base||a.price)*c.mult))*ecoP().sell),a.share);
 function applyBoost(c){const lines=[];S.players.forEach(q=>{if(q.out||q.fast)return;q.props.forEach(a=>{if(c.types.includes(a.type)){const inc=propertyShare(c.unit?c.unit*a.units:c.amt,a.share);a.cf+=inc;lines.push(`${q.name}: ${a.n} +${fmt(inc)}/tháng`)}})});lines.forEach(l=>log(l));return lines}
-function sellProp(q,a,offer){if(a.share||!q.props.includes(a)||offer<a.mort)return;const net=offer-a.mort;q.props=q.props.filter(x=>x.id!==a.id);q.cash+=net;SFX.sell();
+function sellProp(q,a,offer){if((a.share&&!a.share.bank)||!q.props.includes(a)||offer<a.mort)return;const net=offer-a.mort;q.props=q.props.filter(x=>x.id!==a.id);q.cash+=net;SFX.sell();
  log(`${q.name} bán ${a.n} giá ${fmt(offer)}, trả nợ ${fmt(a.mort)}, nhận ${fmt(net)} (${net-a.down>=0?'lãi':'lỗ'} ${fmt(Math.abs(net-a.down))} so với vốn)`);if(net>a.down&&net>0)SFX.party(S.players.indexOf(q),net,net-a.down,2);render()}
 function sellGold(q,n,price){const g=q.gold;n=Math.min(Math.floor(n||0),g.qty);if(n<=0)return;const basis=Math.round(g.cost*n/g.qty);g.cost-=basis;g.qty-=n;q.cash+=n*price;SFX.sell();if(!g.qty)g.cost=0;log(`${q.name} bán ${n} chỉ vàng giá ${fmt(price)}: nhận ${fmt(n*price)}`);if(n*price>basis)SFX.party(S.players.indexOf(q),n*price,n*price-basis,3);render()}
 function marketJointRows(c,lines,flip){
  const seen=new Set(),rows=[];
  for(const q of S.players)for(const a of q.props){
-  if(!a.share?.group||!c.types.includes(a.type)||seen.has(a.share.group))continue;
+  if(a.share?.bank||!a.share?.group||!c.types.includes(a.type)||seen.has(a.share.group))continue;
   seen.add(a.share.group);
   const owners=jointOwners(a);
   if(owners.length!==2||owners.every(o=>o.q.fast||o.q.out))continue;
@@ -1265,7 +1385,7 @@ function marketJointRows(c,lines,flip){
  return rows;
 }
 function mMarket(c,lines,flip){const p=cur();let body='';let sellers=[];const H=head('chart',esc(c.n),'market','Thị trường')+(flip?ecoFlipHTML(flip):'');
- if(c.t==='sell'){const rows=[];S.players.forEach(q=>{if(q.out||q.fast)return;q.props.forEach(a=>{if(!a.share&&c.types.includes(a.type))rows.push({q,a,offer:offerFor(c,a)})})});sellers=rows.map(o=>S.players.indexOf(o.q));
+ if(c.t==='sell'){const rows=[];S.players.forEach(q=>{if(q.out||q.fast)return;q.props.forEach(a=>{if((!a.share||a.share.bank)&&c.types.includes(a.type))rows.push({q,a,offer:offerFor(c,a)})})});sellers=rows.map(o=>S.players.indexOf(o.q));
   const jointRows=marketJointRows(c,lines,flip);
   sellers.push(...jointRows.flatMap(row=>row.seats));
   body=rows.length||jointRows.length?`<div class="box"><h4>Ai có tài sản này đều được bán${ecoP().sell>1?` · đang ${ecoP().n}: giá mua cao hơn ${Math.round((ecoP().sell-1)*100)}% so với thẻ`:''}</h4>${rows.map(({q,a,offer})=>{const net=offer-a.mort;return `<div class="row"><span>${dot(q)} <b>${esc(q.name)}</b>: ${esc(a.n)}<br><small class="muted">Giá ${fmt(offer)} − nợ ${fmt(a.mort)} = nhận <b class="pos">${fmt(net)}</b> · ${net-a.down>=0?'lãi':'lỗ'} ${fmt(Math.abs(net-a.down))} so với vốn ${fmt(a.down)}</small>${net>=0?sellImpact(q,a.cf):''}</span>${net>=0?`<button class="btn sm" onclick="${ons(S.players.indexOf(q),()=>sellProp(q,a,offer))}">Bán</button>`:'<small class="neg">Giá thấp hơn nợ</small>'}</div>`}).join('')}${jointRows.map(row=>row.html).join('')}</div>`:'<p class="muted">Hiện không ai sở hữu loại tài sản này.</p>'}
@@ -1610,7 +1730,7 @@ function mRules(){return `${head('book','Luật chơi','info','Thoát Vòng Lư�
 <li><b>Bán cả căn.</b> Khi có thẻ Thị trường phù hợp hoặc được tự bán theo Luật Chu Kỳ Kinh Tế, hai chủ phải lần lượt bấm đồng ý. Giá bán trả hết thế chấp trước, phần còn lại chia theo tỷ lệ sở hữu.</li>
 <li><b>Mua lại phần góp vốn.</b> Trong lượt của mình, một chủ chọn Mua hoặc bán phần góp trong báo cáo tài chính và gửi giá thỏa thuận. Chủ kia có thể đồng ý hoặc từ chối. Khi chốt, người mua trả tiền mặt, sở hữu cả căn và nhận luôn phần nợ thế chấp của người bán. Thu nhập trên Cao Tốc vẫn tính theo mức đã ghi nhận lúc vào Cao Tốc.</li>
 <li><b>Sửa nhà chung.</b> Trong lượt của mình, chọn một nhà cho thuê sở hữu riêng trong Báo cáo tài chính rồi mời người có một căn khác. Khi cả hai đồng ý, chia tổng phí 12 tr (mỗi bên 4–8 tr) và mỗi căn tăng 1 tr dòng tiền/tháng. Mỗi căn chỉ sửa chung một lần.</li></ul>
-<h3>Phá sản</h3><ul><li>Xảy ra khi tới Ngày lương, dòng tiền âm và không đủ tiền mặt để trả.</li><li>Bán tài sản cho ngân hàng với giá 1/2 tiền trả trước, dùng tiền trả bớt nợ cho tới khi dòng tiền dương, rồi mất 3 lượt.</li><li>Bán hết mà vẫn âm: ngân hàng xoá 1/2 nợ xe, thẻ tín dụng, mua sắm (và 1/2 khoản trả). Vẫn âm thì rời cuộc chơi.</li></ul>
+<h3>Phá sản và làm lại cuộc đời</h3><ul><li>Khi không đủ trả ngày lương âm, nếu có người đủ tiền và tài sản riêng phù hợp, bạn có 60 giây gọi giải cứu. Nhượng 1–100% nhà cho thuê hoặc bán đứt tài sản. Người mua được trả giá lại. Chốt xong, trả đủ ngày lương và tiếp tục chơi.</li><li>Đấu giá 30 giây, ngân hàng trả một nửa vốn nếu không có giá cao hơn. Đồng sở hữu có 20 giây ưu tiên mua phần của người phá sản trước khi đấu giá. Người mua tiếp nhận cả nợ thế chấp tương ứng.</li><li>Trả nợ đến khi dòng tiền dương rồi nghỉ 2 lượt. Nếu hết tài sản, xin giảm một nửa nợ tiêu dùng. Nếu vẫn chưa dương, mỗi người được làm lại một lần với nghề ngẫu nhiên, nợ của nghề mới, nửa tiền khởi đầu và nghỉ 2 lượt.</li></ul>
 <h3>Thoát Vòng Lương</h3><ul><li>Ở <b>đầu lượt</b>, nếu thu nhập thụ động lớn hơn tổng chi phí, bạn lên Đường Cao Tốc.</li><li><b>Thu nhập Ngày dòng tiền = thu nhập thụ động × 100</b>, nhận ngay một lần khi vào; giữ tiền mặt đang có. Báo cáo tài chính Vòng Lương không còn áp dụng.</li></ul>
 <h3>Đường Cao Tốc</h3><ul><li>Tung 2 xúc xắc. Không còn thẻ Cơ hội, Thị trường, Chi tiêu vặt.</li>
 <li><b>Ngày dòng tiền</b> (4 ô): đi qua hoặc dừng nhận Thu nhập Ngày dòng tiền.</li>
